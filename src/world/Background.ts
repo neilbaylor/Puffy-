@@ -27,10 +27,16 @@ interface Cloud {
   drift: number;
   bob: number;
   lumps: { x: number; y: number; r: number; ph: number; w: number }[];
-  /** Its picture (redrawn a few times a second as it changes shape), and the copies of it on screen. */
+  /** Its picture in its first shape (the one a still sky shows), and the copies of it on screen. */
   tex: Phaser.Textures.CanvasTexture;
   imgs: Phaser.GameObjects.Image[];
   next: number;
+  /** Its shapes' pictures (the first is `tex`; the rest made when a level first wants them: see shapeTex). */
+  shapes: (CloudTex | undefined)[];
+  /** The picture it shows now, and how many beats it's had (its place in the back-and-forth: shapeAt). */
+  cur: CloudTex;
+  step: number;
+  key: string;
 }
 
 /** A cloud's picture: this box (in cloud units, × its size) and resolution; how often it's redrawn (s). */
@@ -46,6 +52,23 @@ const CLOUD_EVERY = 1.5;
 const FIRST_STEP = 1 / 30;
 /** How fast the clouds change shape (1 = as they first did). */
 const MORPH_RATE = 0.45 / CLOUD_EVERY;
+/**
+ * A level's clouds go back and forth through this many shapes, one a beat (0 1 2 3 2 1 0 1 …), each
+ * shape's picture painted once — behind the level's loading card — and kept, in each set of colours.
+ * They were a new shape every beat, each one painted and sent to the graphics chip: the steady stream
+ * of pictures a level sent while it played (~85% of them; ~1.6 ms each on a fast iPhone, more on a
+ * slow tablet). Now nothing's painted while a level plays, but for a few seconds after its look (and
+ * so its clouds' colours) changes. (The start screen's and the battle's still skies: the first shape.)
+ */
+export const CLOUD_SHAPES = 4;
+/** The shape a cloud shows on its `step`th beat (back and forth). */
+const shapeAt = (step: number) => {
+  const p = 2 * (CLOUD_SHAPES - 1);
+  const k = ((step % p) + p) % p;
+  return k < CLOUD_SHAPES ? k : p - k;
+};
+/** The moment of a cloud's slow change each shape is (the first, as a sky's first drawn; then a beat apart, as they were). */
+const shapeTime = (j: number) => FIRST_STEP + j * CLOUD_EVERY;
 /** A cloud's outline is worked out at this many angles round it (the sines and cosines once, here). */
 const SIL_N = 60;
 const SIL = new Float32Array(SIL_N * 2);
@@ -67,7 +90,7 @@ const drawnAs = (c: CloudCol, at: number) => `${at}|${c.fill},${c.shade},${c.ink
 type CroppedCopy = Phaser.GameObjects.Image & { box?: CloudTex['box'] };
 
 /** Note round what was just drawn in a cloud's picture: its outline (as drawn, and lifted for the lit top), plus the ink line and a pixel or two. */
-function setCloudCrop(c: Cloud, pts: Float32Array) {
+function setCloudCrop(c: Cloud, tex: CloudTex, pts: Float32Array) {
   const k = CLOUD_RES;
   let x0 = Infinity;
   let y0 = Infinity;
@@ -85,7 +108,6 @@ function setCloudCrop(c: Cloud, pts: Float32Array) {
   }
   // (the soft highlights sit inside the puffs, and so inside the outline)
   const pad = 3;
-  const tex = c.tex as CloudTex;
   const bx = Math.max(0, Math.floor((x0 - CB.x0 * c.s) * k) - pad);
   const by = Math.max(0, Math.floor((y0 - CB.y0 * c.s) * k) - pad);
   const bw = Math.min(tex.width, Math.ceil((x1 - CB.x0 * c.s) * k) + pad) - bx;
@@ -98,6 +120,7 @@ export interface CloudClock {
   t: number;
   scroll: number;
   next: number[][];
+  step?: number[][];
 }
 
 /** A band of living clouds at one parallax depth. */
@@ -439,7 +462,11 @@ export class Background {
   private static cloudColours(m: ThemeMix): CloudCol {
     const pa = PALETTES[m.a];
     const pb = PALETTES[m.b];
-    const w = m.b === m.a ? 0 : m.w;
+    // (the old look's colours, then the new one's, halfway through the change — not a little more of
+    // it each beat: each new mix had every cloud's shapes painted again, all through the change; this
+    // way a look's change is one round of painting. Each cloud takes it on its own beat, so it still
+    // spreads across the sky)
+    const w = m.b === m.a ? 0 : m.w < 0.5 ? 0 : 1;
     return {
       fill: lerpRgb(hex(pa.cloud.base), hex(pb.cloud.base), w),
       shade: lerpRgb(hex(pa.cloud.shade), hex(pb.cloud.shade), w),
@@ -465,8 +492,25 @@ export class Background {
    * drawClouds). Not while the start screen shows clouds: they're its pictures too, on show.
    */
   static paintFirstClouds(T: Phaser.Textures.TextureManager, m: ThemeMix, vertical: boolean) {
+    Background.paintShape(T, m, vertical, 0);
+  }
+
+  /**
+   * A level's clouds' `j`th shape, in the colours of `m`, painted ahead (behind its loading card, a
+   * step each: see ui's level loader) — so a level sends no cloud pictures while it plays.
+   */
+  static paintShape(T: Phaser.Textures.TextureManager, m: ThemeMix, vertical: boolean, j: number) {
     const col = Background.cloudColours(m);
-    for (const band of Background.cloudBands(T, vertical)) for (const c of band.clouds) if ((c.tex as CloudTex).drawn !== drawnAs(col, FIRST_STEP)) Background.paintCloud(c, col, FIRST_STEP);
+    for (const band of Background.cloudBands(T, vertical))
+      for (const c of band.clouds) {
+        const tex = Background.shapeTex(T, c, j);
+        if (tex.drawn !== drawnAs(col, shapeTime(j))) Background.paintCloud(c, tex, col, shapeTime(j));
+      }
+  }
+
+  /** A cloud's `j`th shape's picture (made the first time it's wanted; shared, like the first, by every scene showing this sky). */
+  private static shapeTex(T: Phaser.Textures.TextureManager, c: Cloud, j: number): CloudTex {
+    return (c.shapes[j] ??= liveCanvas(T, j ? `${c.key}-s${j}` : c.key, c.tex.width, c.tex.height) as CloudTex);
   }
 
   private static makeBand(T: Phaser.Textures.TextureManager, seed: number, n: number, fx: number, fy: number, anchor: number, width: number, size: [number, number], ys: [number, number], depth: number, alpha: number): CloudBand {
@@ -485,7 +529,9 @@ export class Background {
       // (each cloud's own picture, shared by every scene that shows this sky)
       const key = `bgcloud-${seed}-${i}`;
       const tex = liveCanvas(T, key, Math.ceil(CB.w * cs * CLOUD_RES), Math.ceil(CB.h * cs * CLOUD_RES));
-      clouds.push({ x: (i / n) * width + r() * 90, y: ys[0] + r() * (ys[1] - ys[0]), s: cs, drift: (r() - 0.5) * 18, bob: r() * 6.28, lumps, tex, imgs: [], next: -1 - r() * CLOUD_EVERY });
+      // (its other shapes' pictures, if a level's made them already)
+      const shapes = Array.from({ length: CLOUD_SHAPES }, (_, j) => (j === 0 ? (tex as CloudTex) : T.exists(`${key}-s${j}`) ? (T.get(`${key}-s${j}`) as CloudTex) : undefined));
+      clouds.push({ x: (i / n) * width + r() * 90, y: ys[0] + r() * (ys[1] - ys[0]), s: cs, drift: (r() - 0.5) * 18, bob: r() * 6.28, lumps, tex, imgs: [], next: -1 - r() * CLOUD_EVERY, shapes, cur: tex as CloudTex, step: 0, key });
     }
     return { clouds, depth, fx, fy, anchor, width, alpha };
   }
@@ -520,13 +566,13 @@ export class Background {
    * times a second, not every frame: they change shape slowly, and as pictures they're cheap
    * to show — drawn as shapes every frame they were most of the game's drawing work.)
    */
-  private static paintCloud(c: Cloud, cc: CloudCol, at: number) {
+  private static paintCloud(c: Cloud, tex: CloudTex, cc: CloudCol, at: number) {
     const { fill, shade, ink } = cc;
     const hi = lerpRgb(fill, 0xffffff, 0.65);
-    const ctx = c.tex.getContext();
+    const ctx = tex.getContext();
     const col = (n: number, a = 1) => `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, c.tex.width, c.tex.height);
+    ctx.clearRect(0, 0, tex.width, tex.height);
     const k = CLOUD_RES;
     ctx.setTransform(k, 0, 0, k, -CB.x0 * c.s * k, -CB.y0 * c.s * k);
     const lumps = Background.lumpsNow(c, at);
@@ -556,10 +602,10 @@ export class Background {
     ctx.lineWidth = 1.6;
     ctx.strokeStyle = col(ink);
     ctx.stroke();
-    c.tex.refresh();
-    setCloudCrop(c, pts);
+    tex.refresh();
+    setCloudCrop(c, tex, pts);
     // (see drawClouds)
-    (c.tex as CloudTex).drawn = drawnAs(cc, at);
+    tex.drawn = drawnAs(cc, at);
   }
 
   private drawClouds(view: View, camUp: number, dt: number) {
@@ -578,7 +624,11 @@ export class Background {
           // (a picture already holding just this — the same shape in the same colours, e.g. a first
           // shape drawn ahead behind the loading card, or by the start screen's sky of the same look —
           // is shown as it is)
-          if ((c.tex as CloudTex).drawn !== drawnAs(this.cloudCol, this.t)) Background.paintCloud(c, this.cloudCol, this.t);
+          // (the shape for this beat — a still sky: always the first — painted only if it isn't yet, in these colours)
+          const j = this.stillClouds || LIGHT ? 0 : shapeAt(c.step++);
+          const tex = Background.shapeTex(this.scene.textures, c, j);
+          if (tex.drawn !== drawnAs(this.cloudCol, shapeTime(j))) Background.paintCloud(c, tex, this.cloudCol, shapeTime(j));
+          c.cur = tex;
           // (light mode: still shapes — a new one a few times a second is a steady trickle of
           // pictures to make and send to the graphics chip)
           // (the next one on its own beat, not 1.5 s from now: they all get their first picture in
@@ -597,13 +647,17 @@ export class Background {
         for (; x < view.width + 120; x += band.width, n++) {
           if (!c.imgs[n])
             c.imgs[n] = this.scene.add
-              .image(0, 0, c.tex.key)
+              .image(0, 0, c.cur.key)
               .setOrigin(-CB.x0 / CB.w, -CB.y0 / CB.h)
               .setScale(1 / CLOUD_RES)
               .setDepth(band.depth)
               .setAlpha(band.alpha);
           const img = c.imgs[n] as CroppedCopy;
-          const box = (c.tex as CloudTex).box;
+          if (img.texture !== c.cur) {
+            img.setTexture(c.cur.key);
+            img.box = undefined;
+          }
+          const box = c.cur.box;
           if (box && img.box !== box) {
             img.box = box;
             img.setCrop(box.x, box.y, box.w, box.h);
@@ -617,7 +671,7 @@ export class Background {
 
   /** The clouds' clock (how far they've drifted and changed shape, and when each is next redrawn): see carryOn. */
   get cloudClock(): CloudClock {
-    return { t: this.t, scroll: this.cloudScroll, next: this.bands.map((b) => b.clouds.map((c) => c.next)) };
+    return { t: this.t, scroll: this.cloudScroll, next: this.bands.map((b) => b.clouds.map((c) => c.next)), step: this.bands.map((b) => b.clouds.map((c) => c.step)) };
   }
 
   /**
@@ -631,7 +685,14 @@ export class Background {
     if (k.next.length !== this.bands.length || k.next.some((n, i) => n.length !== this.bands[i].clouds.length)) return;
     this.t = k.t;
     this.cloudScroll = k.scroll;
-    this.bands.forEach((b, i) => b.clouds.forEach((c, j) => (c.next = k.next[i][j])));
+    this.bands.forEach((b, i) =>
+      b.clouds.forEach((c, j) => {
+        c.next = k.next[i][j];
+        // (and the shape each was on: they go on from there)
+        c.step = k.step?.[i]?.[j] ?? 0;
+        if (c.step > 0) c.cur = c.shapes[shapeAt(c.step - 1)] ?? c.cur;
+      }),
+    );
   }
 
   /** Re-draw every cloud on its next showing (their pictures are shared between Backgrounds: after a switch they may be in another look's colours). */

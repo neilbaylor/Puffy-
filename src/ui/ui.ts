@@ -13,7 +13,7 @@ import { LIGHT } from '../core/light';
 import { G12 } from '../core/screen';
 import { BG_LAYER_IDS, HOME_LO, asBossArt, asQuietJob, bgKey, disownBossArt, dropHeroSheets, freeBossArtExcept, gameArtJobs, homeKeepKeys, isSliceJob, lookJobs, missingLookSteps, ownFrame, seaWear, swimLevel, type Step } from '../gfx/textures';
 import { themeClock, themeMix, themesFor } from '../world/theme';
-import { Background } from '../world/Background';
+import { Background, CLOUD_SHAPES } from '../world/Background';
 import { SHOP, wardrobe } from '../core/wardrobe';
 import { groundPaintJobs } from '../world/LevelView';
 import { gamepadSources } from '../input/gamepad';
@@ -1579,6 +1579,15 @@ export class UI {
     if (level !== null && build && !boss && this.game.scene.isActive('Menu') && !menu.skyClouds && !this.game.scene.isActive('Game') && !this.game.scene.isActive('Battle')) {
       const data = build();
       if (data.water === undefined) sky.push({ name: 'clouds', run: () => Background.paintFirstClouds(this.game.textures, themeMix(themeClock.t, themesFor(level)), !!data.vertical) });
+    }
+    // (and the clouds' other shapes, a step each: a level goes back and forth through them, painted
+    // now, not while it plays — see CLOUD_SHAPES. Not with a level or a battle on show: their skies
+    // use these pictures, and the next level's colours would show in them; they're painted as they
+    // come up instead, as before. Light mode's clouds keep their first shape.)
+    if (level !== null && build && !boss && !LIGHT && !this.game.scene.isActive('Game') && !this.game.scene.isActive('Battle')) {
+      const data = build();
+      if (data.water === undefined)
+        for (let j = 1; j < CLOUD_SHAPES; j++) sky.push({ name: `cloud shapes ${j}`, run: () => Background.paintShape(this.game.textures, themeMix(themeClock.t, themesFor(level)), !!data.vertical, j) });
     }
     return loadArt([...gameArtJobs(scene, { heroes, level }), ...ground, ...fields, ...hud, ...sky, ...this.bossArtSteps(heroes[0], level, boss)]);
   }
