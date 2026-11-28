@@ -421,3 +421,4 @@ version commit describes the change in more detail (`git log --format=%B`).
 - v0.416: Levels send far fewer pictures to the graphics chip while you play (the clouds' shapes are painted ahead).
 - v0.417: Battles start more smoothly: the start screen slides away as one still picture.
 - v0.418: The fishing scoreboard's round and biggest-catch line is centred.
+- v0.419: No more short freezes on Android tablets while a level gets its next scenery ready; faster Part switching on the start screen there too.
