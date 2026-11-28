@@ -21,11 +21,11 @@ export const ART_RES = 3;
 
 export type Ctx = CanvasRenderingContext2D;
 
-export function canvas(w: number, h: number) {
+export function canvas(w: number, h: number, opts?: CanvasRenderingContext2DSettings) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', opts)!;
   return { c, ctx };
 }
 

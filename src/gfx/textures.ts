@@ -879,8 +879,17 @@ export const BG_LAYERS = {
  * bleed when it's shown scaled (drawn straight into the padded canvas: copying a finished layer
  * into a bigger one cost as much as drawing it, on phones).
  */
+/**
+ * A background layer's canvas: one whose pixels are read back (see measurePieces), so the browser keeps
+ * it in plain memory and paints each call as it's made. On Android, Chrome kept these on the graphics
+ * chip and only noted the calls down: the drawing a level shares over a few frames (see lookJobs) was
+ * all painted at once when measurePieces read the pixels — a freeze of 140–170 ms, two or three a
+ * level, on a mid tablet (the testers' recorder: 68% of those frames in getImageData). Painted as
+ * drawn, each slice is painted in its own frame, and reading the pixels is a copy (~1 ms).
+ */
+const LAYER_CANVAS: CanvasRenderingContext2DSettings = { willReadFrequently: true };
 function hiresPadV(w: number, h: number, res: number, fn: (ctx: Ctx) => void) {
-  const { c, ctx } = canvas(Math.ceil(w * res), Math.ceil(h * res) + 4);
+  const { c, ctx } = canvas(Math.ceil(w * res), Math.ceil(h * res) + 4, LAYER_CANVAS);
   ctx.translate(0, 2);
   ctx.scale(res, res);
   fn(ctx);
@@ -963,8 +972,8 @@ export function bgPieces(key: string): readonly LayerPiece[] | undefined {
 
 /**
  * Find where each 32-pixel column of a layer's picture starts having anything in it, from its pixels
- * (read back once, just before the picture is sent to the graphics chip: the browser has just
- * painted them for that anyway, so reading them is quick — ~3 ms at 4× slow CPU), and join
+ * (read back once, just before the picture is sent to the graphics chip: quick, as its canvas is kept
+ * in plain memory — see LAYER_CANVAS; on one kept on the graphics chip it was a freeze), and join
  * neighbouring columns into at most LAYER_PIECES pieces, keeping the most see-through rows out.
  * Each piece starts 2 rows above its first non-see-through row: the graphics chip blends a pixel
  * from the rows either side of it, so a row that's see-through but next to one that isn't still
@@ -1087,7 +1096,7 @@ function drawBgLayer<T>(id: string, layer: BgLayer, home: boolean, pad: (w: numb
 
 /** hiresPadV, noted down to be drawn a slice at a time (or drawn now, if it can't be: see SlicedDraw). */
 function slicedPadV(w: number, h: number, res: number, fn: (ctx: Ctx) => void): SlicedDraw | HTMLCanvasElement {
-  const { c, ctx } = canvas(Math.ceil(w * res), Math.ceil(h * res) + 4);
+  const { c, ctx } = canvas(Math.ceil(w * res), Math.ceil(h * res) + 4, LAYER_CANVAS);
   ctx.translate(0, 2);
   ctx.scale(res, res);
   return SlicedDraw.record(c, ctx, fn) ?? c;
