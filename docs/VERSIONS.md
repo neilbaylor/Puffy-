@@ -423,3 +423,4 @@ version commit describes the change in more detail (`git log --format=%B`).
 - v0.418: The fishing scoreboard's round and biggest-catch line is centred.
 - v0.419: No more short freezes on Android tablets while a level gets its next scenery ready; faster Part switching on the start screen there too.
 - v0.420: The testers' recorder also names the code behind smaller hitches.
+- v0.421: A smoother moment when play starts after a level's fly-over, and lighter touch buttons.
