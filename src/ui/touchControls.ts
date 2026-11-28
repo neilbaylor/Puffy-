@@ -84,7 +84,12 @@ export class TouchControls {
     zone.addEventListener('pointercancel', endStick);
 
     const right = q<HTMLDivElement>('.touch-right');
+    // (the buttons' centres: measured as a finger goes down — and again after the screen's resized —
+    // not on every move: measuring the page while the stick's knob has just moved made the browser
+    // lay it all out again, there and then, on each move)
+    addEventListener('resize', () => (this.centres = null));
     right.addEventListener('pointerdown', (e) => {
+      this.centres = null;
       right.setPointerCapture(e.pointerId);
       this.buttonPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.updateButtons(true);
@@ -125,14 +130,19 @@ export class TouchControls {
     this.root.classList.toggle('running', run);
   }
 
+  private centres: { j: { x: number; y: number; r: number }; f: { x: number; y: number; r: number }; bb: { x: number; y: number; r: number } | null } | null = null;
+
   private updateButtons(pressed: boolean) {
     const centre = (el: HTMLElement) => {
       const r = el.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 };
     };
-    const j = centre(this.jumpBtn);
-    const f = this.fireBtn.hidden ? { x: -1e9, y: -1e9, r: 1 } : centre(this.fireBtn);
-    const bb = this.bombBtn.hidden ? null : centre(this.bombBtn);
+    const c = (this.centres ??= {
+      j: centre(this.jumpBtn),
+      f: this.fireBtn.hidden ? { x: -1e9, y: -1e9, r: 1 } : centre(this.fireBtn),
+      bb: this.bombBtn.hidden ? null : centre(this.bombBtn),
+    });
+    const { j, f, bb } = c;
     let jump = false;
     let fire = false;
     let bomb = false;
@@ -156,6 +166,13 @@ export class TouchControls {
 
   show() {
     this.root.hidden = false;
+    this.root.classList.remove('pre');
+  }
+
+  /** Laid out and drawn, but not seen and not touchable yet (shown at the end of a level's fly-over: see UI's prepHud). */
+  showPre() {
+    this.root.hidden = false;
+    this.root.classList.add('pre');
   }
 
   /** The FIRE button shown or not. */

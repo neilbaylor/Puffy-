@@ -1115,6 +1115,7 @@ export class GameScene extends Phaser.Scene {
     // (a climb starts from where the gate is, up at the top)
     const gate = this.level.data.vertical ? this.level.data.spawns.find((sp) => sp.type === 'goal') : undefined;
     this.intro = { u: 0, x0: gate ? gate.x * TILE : widthPx - 300, x1: startX, phase: 'fly' };
+    this.introSoon = false;
     // (the Plop King's waiting at the bottom: the fly-over ends on him and you)
     if (this.kingAt && this.textures.exists('pking-jet')) {
       const k = this.kingAt;
@@ -1318,9 +1319,17 @@ export class GameScene extends Phaser.Scene {
     this.updateAmbience(dt);
   }
 
+  /** The UI's been told the fly-over's nearly over (see updateIntro). */
+  private introSoon = false;
+
   private updateIntro(dt: number) {
     const I = this.intro!;
     const u = I.u;
+    // (four-fifths of the way: the HUD, the controls and GO! are got ready, unseen — see UI prepHud)
+    if (u >= 0.8 && !this.introSoon) {
+      this.introSoon = true;
+      this.game.events.emit('level-intro-soon');
+    }
     const cam = this.cameras.main;
     const smooth = (a: number, b: number, t: number) => {
       const k = Phaser.Math.Clamp((t - a) / (b - a), 0, 1);

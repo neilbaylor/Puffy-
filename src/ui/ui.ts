@@ -416,6 +416,33 @@ export class UI {
       void this.introEl.offsetWidth;
       this.introEl.classList.add('on');
     });
+    // (the fly-over's nearly over: the HUD, the touch controls and GO! laid out and drawn now, unseen —
+    // at its end they're only shown. Put up all at once there, the browser laid them all out and drew
+    // them in that one frame: the slowest frame of a level's start, 250 ms on a slow tablet)
+    // (a piece a frame: the HUD, then the touch controls, then GO! — all in one frame was a frame as
+    // slow as the one it saved, only earlier)
+    game.events.on('level-intro-soon', () => {
+      if (!this.introEl) return;
+      const steps = [
+        () => this.showHud(true, false),
+        () => usingTouch() && this.touch.showPre(),
+        () => {
+          this.banner.innerHTML = `<div>${outlined('GO!')}</div>`;
+          colorOutline(this.banner);
+          this.banner.dataset.html = 'GO!';
+          this.banner.classList.add('pre');
+          this.banner.classList.remove('out');
+          this.banner.hidden = false;
+        },
+      ];
+      const next = () => {
+        // (still in the fly-over, still the same level: else the rest's left to its end, as before)
+        if (!this.introEl || !steps.length) return;
+        steps.shift()!();
+        requestAnimationFrame(next);
+      };
+      next();
+    });
     game.events.on('level-intro-end', () => {
       if (!usingTouch()) {
         // a quick reminder of the keys, fading away after a few seconds
@@ -431,7 +458,10 @@ export class UI {
         el.classList.add('off');
         setTimeout(() => el.remove(), 500);
       }
-      this.showHud();
+      if (this.hud.classList.contains('pre')) {
+        this.hud.classList.remove('pre');
+        if (usingTouch()) this.touch.show();
+      } else this.showHud();
       this.showBanner('GO!', 900);
       // the phone was turned upright during the flyover: pause as soon as it's over
       if (window.innerHeight > window.innerWidth && isTouchDevice()) this.pause();
@@ -441,6 +471,7 @@ export class UI {
     // press by mistake during the cut scene; Esc / P wait too)
     const pauseOnly = () => {
       this.hud.hidden = false;
+      this.hud.classList.remove('pre');
       this.hud.classList.add('bare');
       this.bossIntro = false;
     };
@@ -554,8 +585,14 @@ export class UI {
   }
 
   private showBanner(html: string, ms: number) {
-    this.banner.innerHTML = `<div>${outlined(html)}</div>`;
-    colorOutline(this.banner);
+    // (got ready already, unseen — see level-intro-soon: just shown)
+    const ready = this.banner.classList.contains('pre') && this.banner.dataset.html === html;
+    this.banner.classList.remove('pre');
+    if (!ready) {
+      this.banner.innerHTML = `<div>${outlined(html)}</div>`;
+      colorOutline(this.banner);
+    }
+    this.banner.dataset.html = html;
     this.banner.hidden = false;
     this.banner.classList.remove('out');
     clearTimeout((this.banner as unknown as { _t: number })._t);
@@ -1659,8 +1696,10 @@ export class UI {
 
   // ─────────────────────────────────────────── HUD ──
 
-  private showHud() {
+  /** The HUD (and the touch controls); `pre`: laid out and drawn but not seen yet (see level-intro-soon). */
+  private showHud(pre = false, touch = true) {
     this.hud.hidden = false;
+    this.hud.classList.toggle('pre', pre);
     this.hud.classList.remove('bare');
     const { hero, wear } = this.hudLook();
     const cv = this.hud.querySelector('canvas')!;
@@ -1681,8 +1720,10 @@ export class UI {
       draw();
     }, 625);
     this.touch.setFire(true);
-    if (usingTouch()) this.touch.show();
-    else this.touch.hide();
+    if (!usingTouch()) this.touch.hide();
+    else if (!touch) return;
+    else if (pre) this.touch.showPre();
+    else this.touch.show();
   }
 
   /** The HUD portrait's hero, in what it shows them wearing (in the level being played, or the one given). */

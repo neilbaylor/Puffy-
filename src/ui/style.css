@@ -534,6 +534,21 @@ html:has(body.booting) body { background: #5fc4ff; }
 .banner.out {
   opacity: 0;
 }
+/* (got ready unseen as a level's fly-over ends — laid out and drawn, not shown, not touchable; the
+   GO! pops in from the start once shown: see UI level-intro-soon) */
+.banner.pre,
+.hud.pre,
+.touch.pre {
+  opacity: 0 !important;
+}
+.banner.pre > div {
+  animation: none;
+}
+.touch.pre .touch-left,
+.touch.pre .touch-right,
+.hud.pre * {
+  pointer-events: none !important;
+}
 .banner > div {
   display: flex;
   flex-direction: column;
