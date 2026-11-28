@@ -3013,7 +3013,9 @@ html.light .start .logo span { transform: rotate(-2deg); }
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  padding: 3px 8px 4px;
+  /* (more above than below: the board's border and its dark drop-shadow, the same navy, carry the strip
+     on below the text — even padding left the words sitting high in it) */
+  padding: 8px 8px 0;
   background: #0b2140;
   color: #cfe7ff;
   font: 900 clamp(10px, 1.8vmin, 12px) / 1.1 var(--body);
