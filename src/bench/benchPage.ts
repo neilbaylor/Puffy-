@@ -760,7 +760,7 @@ async function listPage() {
         : '';
     const prof = r.profile
       ? `<p class="msg soft">The browser's profiler: ${r.profile.whole.samples} samples, busy in ${r.profile.whole.busyPct}% of them. Names are as the browser saw them (file:line:column for the short ones).</p>${fnTable('Functions: own time', r.profile.whole.self)}${fnTable('Functions: with what they call', r.profile.whole.total)}${
-          r.profile.slow ? fnTable(`Functions in the slow frames (${r.profile.slow.samples} samples; ms a slow frame)`, r.profile.slow.self) : ''
+          r.profile.slow ? fnTable(`Functions in the slow frames, over 25 ms (${r.profile.slow.samples} samples; ms a slow frame)`, r.profile.slow.self) : ''
         }`
       : `<p class="msg soft">No function profile: ${esc(r.profWhy || 'recorded before v0.414')}.</p>`;
     return `<div class="play-detail">${parts}${worst}${prof}</div>`;

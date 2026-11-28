@@ -34,6 +34,11 @@ import { G12 } from './screen';
 
 /** A frame slower than this counts as a stutter (two 60 Hz frames). */
 const SLOW_MS = 33.4;
+/**
+ * The profiler's "slow frames" are those over this: lower than a stutter, so the moderate ones (25–33 ms,
+ * a dropped frame or two at 90 Hz) are named too.
+ */
+const PROFILE_SLOW_MS = 25;
 /** How many of the slowest frames are kept with their breakdown. */
 const WORST = 8;
 
@@ -227,7 +232,7 @@ function closeFrame(now: number) {
     gl.uploadMs += glCur.uploadMs;
     gl.uploadPx += glCur.uploadPx;
     gl.draws += glCur.draws;
-    if (g > SLOW_MS && slowSpans.length < 400) slowSpans.push([frameStart, now]);
+    if (g > PROFILE_SLOW_MS && slowSpans.length < 400) slowSpans.push([frameStart, now]);
     if (worst.length < WORST || g > worst[worst.length - 1].ms) {
       const top = [...cur.entries()]
         .sort((a, b) => b[1].ms - a[1].ms)
