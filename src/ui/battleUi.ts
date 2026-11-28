@@ -22,6 +22,7 @@ import { setFullSpeed, setLobbyFrames, setSlowFrames } from '../core/frames';
 
 /** The results card's Leave button ignores taps this long after it shows (mashed shoot taps). */
 const RESULTS_GUARD_MS = 1500;
+
 import { MAX_BATTLERS, START_NOW_SECS, SLOT_COLORS, SLOT_NAMES, type RoomState } from '../shared/battle/protocol';
 
 export interface BattleHost {
@@ -858,6 +859,28 @@ export class BattleUI {
       const D = 850;
       let t0 = 0;
       let frames = 0;
+      // (the start screen, drawn once into a picture as the slide begins: it shows only that, still,
+      // as it slides up with the lobby — not its whole sky drawn again every frame of the slide over
+      // the arena's first frames: measured, 25-30% more frames during the slide. The picture's made
+      // on the graphics chip, nothing read back from it — reading the screen back was tried: a long
+      // freeze on a weak graphics chip. If it can't be made, the start screen draws on as before)
+      let still: Phaser.Textures.DynamicTexture | null = null;
+      try {
+        const menu = g.scene.getScene('Menu');
+        const T = g.textures;
+        if (T.exists('curtain-still')) T.remove('curtain-still');
+        still = T.addDynamicTexture('curtain-still', g.scale.width, g.scale.height);
+        if (still) {
+          still.camera.setScroll(cam.scrollX, cam.scrollY).setZoom(cam.zoom).setRotation((cam as unknown as { rotation: number }).rotation);
+          still.draw(menu.children);
+          still.render();
+          for (const o of menu.children.list) (o as unknown as Phaser.GameObjects.Components.Visible).setVisible?.(false);
+          menu.add.image(0, 0, 'curtain-still').setOrigin(0, 0).setScrollFactor(0).setDepth(1e9);
+          g.scene.pause('Menu');
+        }
+      } catch {
+        still = null;
+      }
       const finish = () => {
         curtain.remove();
         // the controls and scoreboard come in once the arena's uncovered
@@ -867,6 +890,7 @@ export class BattleUI {
         }
         cam.setViewport(0, 0, g.scale.width, g.scale.height);
         g.scene.stop('Menu');
+        if (still) g.textures.remove('curtain-still');
         g.scene.bringToTop('Battle');
       };
       const step = (now: number) => {
