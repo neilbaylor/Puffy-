@@ -132,6 +132,18 @@ function breakWorker() {
   for (const w of was) w.done({ err: 'worker' });
 }
 
+/** How long the workers stay once they've nothing to do (then they're let go: their memory back, till next time). */
+const IDLE_MS = 15000;
+let idleTimer = 0;
+function idleLater() {
+  clearTimeout(idleTimer);
+  idleTimer = window.setTimeout(() => {
+    if (queue.length || waiting.size) return idleLater();
+    for (const x of workers) x.w.terminate();
+    workers.length = 0;
+  }, IDLE_MS);
+}
+
 /** How long a picture may take in the worker before it's painted here instead. */
 const TIMEOUT_MS = 20000;
 
@@ -574,6 +586,7 @@ function pump() {
         x.has = Math.max(0, x.has - 1);
         q.done(r);
         pump();
+        idleLater();
       },
     });
     try {
