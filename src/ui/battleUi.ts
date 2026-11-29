@@ -15,6 +15,7 @@ import { recolorForSlot, recolorPixels, slotRecolors } from '../gfx/recolor';
 import { gearOf } from '../core/wardrobe';
 import { freeBossArtExcept, gameArtJobs, isSliceJob, type Step } from '../gfx/textures';
 import { loadArt } from './artLoader';
+import { isPaintingAny, paintScope, whenPainted } from '../gfx/paint';
 import { BattleNet, battleUrl, type NetStatus } from '../net/battleNet';
 import { BattleScene, battleArtSteps, freeBattleArt, type BattleHud } from '../scenes/BattleScene';
 import { LIGHT } from '../core/light';
@@ -657,7 +658,8 @@ export class BattleUI {
         const job = this.sheetJobs.shift();
         if (!job) break;
         try {
-          job();
+          // (painted off the game's thread where it can be: waited for below)
+          paintScope(job);
         } catch (e) {
           // (the battle draws it again as it's built, or shows Phaser's "missing" picture: the game goes on)
           console.error('A drawing step failed:', e);
@@ -666,7 +668,13 @@ export class BattleUI {
         if (isSliceJob(job)) break;
       } while (this.sheetJobs.length && performance.now() - t0 < 4);
       if (this.sheetJobs.length) this.sheetRaf = requestAnimationFrame(step);
-      else {
+      else if (isPaintingAny()) {
+        // (the pictures still being painted off the game's thread: on once they're back — still drawing meanwhile)
+        this.sheetRaf = -1;
+        void whenPainted().then(() => {
+          if (this.sheetRaf === -1) this.sheetRaf = requestAnimationFrame(step);
+        });
+      } else {
         // (someone joined or changed hero meanwhile: theirs too)
         const r2 = this.net?.room;
         if (r2?.waiting && r2.phase === 'countdown') this.drawSheets(r2);

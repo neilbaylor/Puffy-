@@ -63,6 +63,9 @@ export function recolorForSlot(src: HTMLCanvasElement | HTMLImageElement, slot: 
   return c;
 }
 
+/** recolorForSlot for a slot, as a sheet's colour swap (the slot noted: a picture painted off the game's thread is recoloured where it's painted — see paint.ts). */
+export const slotSwap = (slot: number) => Object.assign((c: HTMLCanvasElement) => recolorForSlot(c, slot), { slot });
+
 /** The same, in place on a picture's pixels (RGBA, as getImageData gives them). */
 export function recolorPixels(d: Uint8ClampedArray, slot: number) {
   const hue = SLOT_HUE[slot % SLOT_HUE.length];

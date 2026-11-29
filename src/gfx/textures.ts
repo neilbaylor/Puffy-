@@ -29,6 +29,8 @@ import { gearOf, wardrobe } from '../core/wardrobe';
 import { FLAME_FRAMES, FLAME_H, FLAME_W, drawDyingFlame, drawFlame, drawScorch } from './flame';
 import { ART_RES, ART_STYLE, CARRY_SWING, CHAR_H, CHAR_W, POSES, gearUp, canvas, carry, drawCharacter, ellipse, type CarryFrame, type Ctx, type Layer, type Pose } from './draw';
 import { SlicedDraw } from './slicedDraw';
+import { PendingCanvas, deferCanvas, pendingCanvas } from './paint';
+import { LAYER_PIECES, piecesOf, type LayerPiece, type LayerSolid } from './layerPieces';
 import { FACE_FRAMES, faceFromKey } from './face';
 import { STYLES } from './handdrawn';
 import { themesFor } from '../world/theme';
@@ -51,6 +53,8 @@ import {
   drawSky,
   type WorldPalette,
 } from './world';
+
+export { LAYER_PIECES, type LayerPiece, type LayerSolid };
 
 /**
  * Generates every texture at boot, all in the polished hand-drawn style.
@@ -104,6 +108,13 @@ export function addCanvas(
   frames?: (tex: Phaser.Textures.Texture) => void,
   opts?: { release?: boolean },
 ) {
+  // (written down to be painted off the game's thread: added once it's back — see paint.ts. Unless it
+  // was made meanwhile, the ordinary way, by something that couldn't wait — the battle starting, say:
+  // that one's in use, and stays)
+  if ((c as unknown) instanceof PendingCanvas)
+    return void deferCanvas(key, c as unknown as PendingCanvas, (real) => {
+      if (!scene.textures.exists(key)) addCanvas(scene, key, real, frames, opts);
+    });
   if (scene.textures.exists(key)) scene.textures.remove(key);
   const tex = scene.textures.addImage(key, upright(c) as unknown as HTMLImageElement)!;
   frames?.(tex);
@@ -121,10 +132,29 @@ export function dropTextures(scene: Phaser.Scene, prefix: string) {
 
 /** Draw `fn` in world units into a canvas of world size (w × h) at resolution `res`. */
 export function hires(w: number, h: number, res: number, fn: (ctx: Ctx) => void) {
-  const { c, ctx } = canvas(Math.ceil(w * res), Math.ceil(h * res));
+  const { c, ctx } = artCanvas(Math.ceil(w * res), Math.ceil(h * res));
   ctx.scale(res, res);
   fn(ctx);
   return c;
+}
+
+/**
+ * A canvas for a picture that's going to be a texture (see addCanvas): a stand-in, written down to be
+ * painted off the game's thread, while that's on (see paintScope); otherwise a canvas of the page.
+ */
+export function artCanvas(w: number, h: number, opts?: CanvasRenderingContext2DSettings): { c: HTMLCanvasElement; ctx: Ctx } {
+  const pc = pendingCanvas(w, h, opts);
+  return pc ? { c: pc as unknown as HTMLCanvasElement, ctx: pc.getContext('2d') } : canvas(w, h, opts);
+}
+
+/** A sheet's colour swap (a battle player's colour): on a stand-in, done to its pixels where it's painted (see PendingCanvas.recolor). */
+function swapped(c: HTMLCanvasElement, swap: ((c: HTMLCanvasElement) => HTMLCanvasElement) & { slot?: number }): { c: HTMLCanvasElement; ctx: Ctx } {
+  if ((c as unknown) instanceof PendingCanvas && swap.slot !== undefined) {
+    (c as unknown as PendingCanvas).recolor(swap.slot);
+    return { c, ctx: c.getContext('2d')! };
+  }
+  const out = swap((c as unknown) instanceof PendingCanvas ? ((c as unknown as PendingCanvas).realCanvas() as unknown as HTMLCanvasElement) : c);
+  return { c: out, ctx: out.getContext('2d')! };
 }
 
 /**
@@ -172,7 +202,7 @@ function sheet<F extends string>(
   const fw = Math.round(w * res);
   const fh = Math.round(h * res);
   const g = frameGrid(frames.length, fw, fh);
-  let { c, ctx } = canvas(g.w, g.h);
+  let { c, ctx } = artCanvas(g.w, g.h);
   const each = (fn: (ctx: Ctx, f: F) => void) =>
     frames.forEach((f, i) => {
       ctx.save();
@@ -186,8 +216,7 @@ function sheet<F extends string>(
     });
   each(draw);
   if (post) {
-    c = post.swap(c);
-    ctx = c.getContext('2d')!;
+    ({ c, ctx } = swapped(c, post.swap));
     each(post.over);
   }
   addCanvas(scene, key, c, (t) => frames.forEach((f, i) => t.add(f, 0, g.x(i), g.y(i), fw, fh)), { release: !keepPixels(key) });
@@ -247,7 +276,7 @@ function sheetSteps<F extends string>(
       own: !last || !!post,
       run: () => {
         if (scene.textures.exists(key)) return;
-        cv ??= canvas(g.w, g.h);
+        cv ??= artCanvas(g.w, g.h);
         each(cv.ctx, k * per, Math.min(frames.length, (k + 1) * per), draw);
         if (last && !post) upload();
       },
@@ -262,8 +291,7 @@ function sheetSteps<F extends string>(
         own: true,
         run: () => {
           if (scene.textures.exists(key) || !cv) return;
-          const c = post.swap(cv.c);
-          cv = { c, ctx: c.getContext('2d')! };
+          cv = swapped(cv.c, post.swap);
           each(cv.ctx, 0, frames.length, post.over);
         },
       },
@@ -695,7 +723,7 @@ export function plopSteps(scene: Phaser.Scene, kind: PlopKind): Step[] {
     ...partSteps(
       `plops ${kind}`,
       () => scene.textures.exists(key),
-      () => canvas(g.w, g.h),
+      () => artCanvas(g.w, g.h),
       frameShares(PLOP_FRAMES.length, 3, ({ ctx }, i) => {
         ctx.save();
         ctx.translate(g.x(i), g.y(i));
@@ -889,7 +917,7 @@ export const BG_LAYERS = {
  */
 const LAYER_CANVAS: CanvasRenderingContext2DSettings = { willReadFrequently: true };
 function hiresPadV(w: number, h: number, res: number, fn: (ctx: Ctx) => void) {
-  const { c, ctx } = canvas(Math.ceil(w * res), Math.ceil(h * res) + 4, LAYER_CANVAS);
+  const { c, ctx } = artCanvas(Math.ceil(w * res), Math.ceil(h * res) + 4, LAYER_CANVAS);
   ctx.translate(0, 2);
   ctx.scale(res, res);
   fn(ctx);
@@ -918,14 +946,19 @@ function makeBgLayer(scene: Phaser.Scene, id: string, layer: BgLayer, home = fal
   sliced?.play();
   const c = sliced?.canvas ?? drawBgLayer(id, layer, home, hiresPadV);
   if (!c) return;
-  // (its see-through top measured while its pixels are still here: see bgPieces)
-  if (layer !== 'sky' && !NO_PIECES) measurePieces(key, c);
+  // (its see-through top measured while its pixels are still here: see bgPieces — by the painting
+  // worker, from its own, if it's painted there)
+  if (layer !== 'sky' && !NO_PIECES) {
+    if ((c as unknown) instanceof PendingCanvas) {
+      layerPieces.delete(key);
+      layerSolid.delete(key);
+      (c as unknown as PendingCanvas).onPieces = (r) => setPieces(key, r);
+    } else measurePieces(key, c);
+  }
   // (the sky is a 4-pixel strip: its pixels are kept)
   addCanvas(scene, key, c, undefined, layer === 'sky' ? undefined : { release: true });
 }
 
-/** A piece of a background layer's picture (canvas pixels): `w` wide from `x`, from row `top` down. */
-export type LayerPiece = { x: number; w: number; top: number };
 /** Each background layer's pieces, by key (see bgPieces). */
 const layerPieces = new Map<string, LayerPiece[]>();
 /** (localStorage puffy.noPieces = '1': layers shown whole, not measured — for side-by-side measurements) */
@@ -939,12 +972,6 @@ const NO_PIECES = (() => {
 /** Each background layer's solid band, by key (see bgSolid). */
 const layerSolid = new Map<string, LayerSolid>();
 /**
- * Where a background layer's picture is solid (nothing of what's behind it shows through), in columns
- * `col` pixels wide: column k from row `top[k]` down to row `bottom[k]` (picture pixels, edges of rows;
- * top ≥ bottom: nowhere). `toEnd[k]`: it's solid all the way to the foot of the picture there.
- */
-export type LayerSolid = { col: number; top: Float32Array; bottom: Float32Array; toEnd: Uint8Array };
-/**
  * A background layer's solid band (see LayerSolid), or undefined if it wasn't measured: the hills hide
  * the far scenery and the sky where they're solid, and the cloud sea in front hides both (see
  * Background.coverLayers).
@@ -953,8 +980,6 @@ export function bgSolid(key: string): LayerSolid | undefined {
   return layerSolid.get(key);
 }
 
-/** How many pieces a layer's picture is cut into, at most (see measurePieces). */
-export const LAYER_PIECES = 8;
 
 /**
  * A background layer (hills, far islands, near ground) is a wide strip, mostly see-through above
@@ -983,93 +1008,16 @@ function measurePieces(key: string, c: HTMLCanvasElement) {
   layerPieces.delete(key);
   layerSolid.delete(key);
   try {
-    const W = c.width;
-    const H = c.height;
-    const COL = 32;
-    const cols = Math.ceil(W / COL);
-    const px = new Uint32Array(c.getContext('2d')!.getImageData(0, 0, W, H).data.buffer);
-    // (alpha is the top byte of each pixel read as one number on little-endian devices — all phones —
-    // and the bottom one otherwise)
-    const A = new Uint8Array(new Uint32Array([0x01000000]).buffer)[3] === 1 ? 0xff000000 : 0x000000ff;
-    // each pixel column's first row with anything in it
-    const first = new Int32Array(W).fill(H);
-    let left = W;
-    for (let y = 0; y < H && left > 0; y++) {
-      const row = y * W;
-      for (let x = 0; x < W; x++)
-        if (first[x] === H && px[row + x] & A) {
-          first[x] = y;
-          left--;
-        }
-    }
-    // each pixel column's solid band: its lowest run of wholly solid pixels (from the foot of the
-    // picture up: the hills and the cloud seas are solid from their outline down)
-    // (a wholly solid pixel: its alpha byte all ones — compared as the 32-bit integer `&` gives)
-    const AS = A | 0;
-    const sTop = new Int32Array(W).fill(H);
-    const sBot = new Int32Array(W).fill(-1);
-    for (let x = 0; x < W; x++) {
-      let y = H - 1;
-      while (y >= 0 && (px[y * W + x] & A) !== AS) y--;
-      if (y < 0) continue;
-      sBot[x] = y;
-      while (y >= 0 && (px[y * W + x] & A) === AS) y--;
-      sTop[x] = y + 1;
-    }
-    // (the foot of the picture: its 2 see-through rows, below what was drawn — see hiresPadV)
-    const foot = H - 3;
-    // each 32-pixel column's: the band all its own pixel columns and the one either side share (the
-    // graphics chip blends a pixel from its neighbours, across and up and down: a row's kept clear of
-    // the band's ends — the band is solid to the pixel inside them)
-    {
-      const top = new Float32Array(cols);
-      const bottom = new Float32Array(cols);
-      const toEnd = new Uint8Array(cols);
-      for (let k = 0; k < cols; k++) {
-        let t = 0;
-        let b = H;
-        for (let x = Math.max(0, k * COL - 1); x < Math.min(W, (k + 1) * COL + 1); x++) {
-          t = Math.max(t, sTop[x]);
-          b = Math.min(b, sBot[x]);
-        }
-        top[k] = t + 1;
-        bottom[k] = b;
-        toEnd[k] = b >= foot && top[k] < bottom[k] ? 1 : 0;
-      }
-      layerSolid.set(key, { col: COL, top, bottom, toEnd });
-    }
-    // each 32-pixel column's top: its own pixel columns and the one either side of it (the graphics
-    // chip blends a pixel from its neighbours, across as well as up and down), 2 rows of margin; a
-    // column with nothing in it at all keeps its last row, as an empty piece
-    const top: number[] = [];
-    for (let k = 0; k < cols; k++) {
-      let t = H;
-      for (let x = Math.max(0, k * COL - 1); x < Math.min(W, (k + 1) * COL + 1); x++) t = Math.min(t, first[x]);
-      top.push(Math.max(0, Math.min(H - 1, t) - 2));
-    }
-    // join columns: the two neighbouring pieces whose join wastes least, until few enough
-    let pieces: LayerPiece[] = top.map((t, k) => ({ x: k * COL, w: Math.min(COL, W - k * COL), top: t }));
-    while (pieces.length > LAYER_PIECES) {
-      let best = 0;
-      let cost = Infinity;
-      for (let i = 0; i + 1 < pieces.length; i++) {
-        const a = pieces[i];
-        const b = pieces[i + 1];
-        const t = Math.min(a.top, b.top);
-        const extra = (a.top - t) * a.w + (b.top - t) * b.w;
-        if (extra < cost) {
-          cost = extra;
-          best = i;
-        }
-      }
-      const a = pieces[best];
-      const b = pieces[best + 1];
-      pieces = [...pieces.slice(0, best), { x: a.x, w: a.w + b.w, top: Math.min(a.top, b.top) }, ...pieces.slice(best + 2)];
-    }
-    layerPieces.set(key, pieces);
+    setPieces(key, piecesOf(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data, c.width, c.height));
   } catch {
     /* not measured: shown whole */
   }
+}
+
+/** A layer's pieces and solid band, as worked out from its pixels (here, or by the painting worker). */
+function setPieces(key: string, r: { pieces: LayerPiece[]; solid: LayerSolid }) {
+  layerSolid.set(key, r.solid);
+  layerPieces.set(key, r.pieces);
 }
 
 /**

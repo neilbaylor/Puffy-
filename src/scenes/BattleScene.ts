@@ -4,7 +4,7 @@ import { DEPTH, VIEW_H } from '../config';
 import { sfx } from '../core/sfx';
 import { characterById } from '../data/characters';
 import { ART_RES, CARRY_SWING, CHAR_H, CHAR_W, WALK_FRAMES, bodyLift, carryHand, gearUp } from '../gfx/draw';
-import { recolorForSlot, slotRecolors } from '../gfx/recolor';
+import { recolorForSlot, slotRecolors, slotSwap } from '../gfx/recolor';
 import { HERO_SHEET_M, addCanvas, ensureLook, frameGrid, hires, isSliceJob, makeCarrySheet, makeHeroSheet, missingLookSteps, ownFrame, playerSheetSteps, type Step } from '../gfx/textures';
 import { wardrobe } from '../core/wardrobe';
 import { PRIZE_COLOR, drawBombBall, drawChute, drawFireball, drawPrize } from '../gfx/prizes';
@@ -835,7 +835,7 @@ export class BattleScene extends Phaser.Scene {
    */
   private textureFor(hero: string, slot: number, wear: string, face = false) {
     const key = BattleScene.sheetKey(hero, slot, wear, face);
-    if (!this.textures.exists(key)) makeHeroSheet(this, key, characterById(hero), face, wear, slotRecolors(slot) ? (c) => recolorForSlot(c, slot) : undefined, BattleScene.sheetRes(key));
+    if (!this.textures.exists(key)) makeHeroSheet(this, key, characterById(hero), face, wear, slotRecolors(slot) ? slotSwap(slot) : undefined, BattleScene.sheetRes(key));
     return key;
   }
 
@@ -857,7 +857,7 @@ export class BattleScene extends Phaser.Scene {
     return [false, true].flatMap((face) => {
       const key = BattleScene.sheetKey(hero, slot, wear, face);
       if (scene.textures.exists(key)) return [];
-      const steps = playerSheetSteps(scene, key, characterById(hero), face, wear, slotRecolors(slot) ? (c) => recolorForSlot(c, slot) : undefined, BattleScene.sheetRes(key));
+      const steps = playerSheetSteps(scene, key, characterById(hero), face, wear, slotRecolors(slot) ? slotSwap(slot) : undefined, BattleScene.sheetRes(key));
       return steps.map((st) => (st.own ? ownFrame(() => st.run()) : () => st.run()));
     });
   }
