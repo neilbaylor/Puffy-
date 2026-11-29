@@ -1,4 +1,4 @@
-import { touchState } from '../input/touch';
+import { pressAgain, touchState } from '../input/touch';
 
 /**
  * On-screen controls for phones and tablets.
@@ -60,8 +60,13 @@ export class TouchControls {
     };
     zone.addEventListener('pointerdown', (e) => {
       fresh(e);
-      if (this.stickId !== null) return;
-      zone.setPointerCapture(e.pointerId);
+      // (a finger already on the stick: two thumbs can't both be on it, so that one's long gone even
+      // where iOS still counts it on the screen (then this one's not the first finger) — this one has it)
+      try {
+        zone.setPointerCapture(e.pointerId);
+      } catch {
+        /* (no matter: its moves still come here) */
+      }
       this.stickId = e.pointerId;
       this.radius = this.base.getBoundingClientRect().width / 2 || 56;
       // keep the whole stick on screen
@@ -99,7 +104,20 @@ export class TouchControls {
     right.addEventListener('pointerdown', (e) => {
       this.centres = null;
       fresh(e);
-      right.setPointerCapture(e.pointerId);
+      try {
+        right.setPointerCapture(e.pointerId);
+      } catch {
+        /* (no matter: its moves still come here) */
+      }
+      // (another finger on the button this one's on: two can't press one button, so that one's long
+      // gone, its lifting never told — else JUMP stays held and this press is never a press)
+      const at = this.buttonAt({ x: e.clientX, y: e.clientY });
+      if (at)
+        for (const [id, q] of this.buttonPointers)
+          if (id !== e.pointerId && this.buttonAt(q) === at) {
+            this.buttonPointers.delete(id);
+            pressAgain(at);
+          }
       this.buttonPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.updateButtons(true);
       e.preventDefault();
@@ -151,28 +169,34 @@ export class TouchControls {
 
   private centres: { j: { x: number; y: number; r: number }; f: { x: number; y: number; r: number }; bb: { x: number; y: number; r: number } | null } | null = null;
 
-  private updateButtons(pressed: boolean) {
+  /** The button a finger at `p` presses, if any (near-misses press the closest one). */
+  private buttonAt(p: { x: number; y: number }): 'jump' | 'fire' | 'bomb' | null {
     const centre = (el: HTMLElement) => {
       const r = el.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 };
     };
-    const c = (this.centres ??= {
+    const { j, f, bb } = (this.centres ??= {
       j: centre(this.jumpBtn),
       f: this.fireBtn.hidden ? { x: -1e9, y: -1e9, r: 1 } : centre(this.fireBtn),
       bb: this.bombBtn.hidden ? null : centre(this.bombBtn),
     });
-    const { j, f, bb } = c;
+    const dj = Math.hypot(p.x - j.x, p.y - j.y) / j.r;
+    const df = Math.hypot(p.x - f.x, p.y - f.y) / f.r;
+    const db = bb ? Math.hypot(p.x - bb.x, p.y - bb.y) / bb.r : Infinity;
+    if (Math.min(dj, df, db) > 2.1) return null; // generous: near-misses still press the closest button
+    if (db < dj && db < df) return 'bomb';
+    return dj <= df ? 'jump' : 'fire';
+  }
+
+  private updateButtons(pressed: boolean) {
     let jump = false;
     let fire = false;
     let bomb = false;
     for (const p of this.buttonPointers.values()) {
-      const dj = Math.hypot(p.x - j.x, p.y - j.y) / j.r;
-      const df = Math.hypot(p.x - f.x, p.y - f.y) / f.r;
-      const db = bb ? Math.hypot(p.x - bb.x, p.y - bb.y) / bb.r : Infinity;
-      if (Math.min(dj, df, db) > 2.1) continue; // generous: near-misses still press the closest button
-      if (db < dj && db < df) bomb = true;
-      else if (dj <= df) jump = true;
-      else fire = true;
+      const b = this.buttonAt(p);
+      if (b === 'bomb') bomb = true;
+      else if (b === 'jump') jump = true;
+      else if (b === 'fire') fire = true;
     }
     if (pressed && ((jump && !touchState.jump) || (fire && !touchState.fire) || (bomb && !touchState.bomb))) navigator.vibrate?.(8);
     touchState.jump = jump;

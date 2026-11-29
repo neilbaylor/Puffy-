@@ -3,6 +3,11 @@ import { emptyInput, type InputSource, type InputState } from './types';
 /** Written by the on-screen touch controls (ui/touchControls.ts), read by the player. */
 export const touchState: InputState = emptyInput();
 
+/** Buttons to read as let go once (the next poll), though held: a new press of one already held. */
+const letGo = new Set<'jump' | 'fire' | 'bomb'>();
+/** A button pressed anew while it reads held (see touchControls): seen let go once, so it's a press. */
+export const pressAgain = (b: 'jump' | 'fire' | 'bomb') => letGo.add(b);
+
 export const isTouchDevice = (): boolean =>
   'ontouchstart' in window || (navigator.maxTouchPoints ?? 0) > 0;
 
@@ -42,6 +47,11 @@ export const touchSource: InputSource = {
   kind: 'touch',
   label: 'Touch',
   hint: 'Left thumb: drag to walk, drag far to run · Right thumb: jump & fire',
-  poll: () => ({ ...touchState }),
+  poll: () => {
+    const s = { ...touchState };
+    for (const k of letGo) s[k] = false;
+    letGo.clear();
+    return s;
+  },
   connected: () => true,
 };
