@@ -52,7 +52,14 @@ export class TouchControls {
     this.bombBtn = q('.tbtn-bomb');
 
     const zone = this.zone;
+    // (the only finger on the screen: any finger the stick or the buttons still hold is long gone, its
+    // lifting never told — iOS sometimes doesn't, when the system cuts a touch short — and would leave
+    // the stick deaf, or JUMP held (so never pressed again), till the game was paused)
+    const fresh = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' && e.isPrimary && (this.stickId !== null || this.buttonPointers.size)) this.release();
+    };
     zone.addEventListener('pointerdown', (e) => {
+      fresh(e);
       if (this.stickId !== null) return;
       zone.setPointerCapture(e.pointerId);
       this.stickId = e.pointerId;
@@ -82,6 +89,7 @@ export class TouchControls {
     };
     zone.addEventListener('pointerup', endStick);
     zone.addEventListener('pointercancel', endStick);
+    zone.addEventListener('lostpointercapture', endStick);
 
     const right = q<HTMLDivElement>('.touch-right');
     // (the buttons' centres: measured as a finger goes down — and again after the screen's resized —
@@ -90,6 +98,7 @@ export class TouchControls {
     addEventListener('resize', () => (this.centres = null));
     right.addEventListener('pointerdown', (e) => {
       this.centres = null;
+      fresh(e);
       right.setPointerCapture(e.pointerId);
       this.buttonPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.updateButtons(true);
@@ -106,6 +115,16 @@ export class TouchControls {
     };
     right.addEventListener('pointerup', endBtn);
     right.addEventListener('pointercancel', endBtn);
+    right.addEventListener('lostpointercapture', endBtn);
+
+    // (and once no finger's on the screen at all, whatever they still hold is let go — see fresh)
+    const allUp = (e: TouchEvent) => {
+      if (e.touches.length || (this.stickId === null && !this.buttonPointers.size)) return;
+      this.release();
+    };
+    addEventListener('touchend', allUp, { capture: true, passive: true });
+    addEventListener('touchcancel', allUp, { capture: true, passive: true });
+    addEventListener('blur', () => this.release());
 
     // never let the page scroll/zoom from game touches
     this.root.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
@@ -200,6 +219,14 @@ export class TouchControls {
 
   hide() {
     this.root.hidden = true;
+    this.reset();
+  }
+
+  /** Every finger let go: the stick back in the middle, no button held. */
+  private release() {
+    this.stickId = null;
+    this.knob.style.transform = 'translate(-50%, -50%)';
+    this.buttonPointers.clear();
     this.reset();
   }
 
