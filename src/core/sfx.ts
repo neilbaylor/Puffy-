@@ -25,8 +25,28 @@ export function unlockAudio() {
     // (the noise is made now, on the tap, not mid-game on the first shot: a second of random samples
     // was most of the first rocket's stall on a slow phone)
     noiseBuffer(ctx);
+    warmWaves(ctx);
   }
   if (ctx.state === 'suspended') void ctx.resume();
+}
+
+/**
+ * The first sound of each wave shape makes the browser build that shape's wave table on the spot
+ * (several ms on a slow device, in the middle of play). Setting each type on a silent oscillator that
+ * is never started builds them all when the page is idle after the first tap; nothing is heard.
+ */
+function warmWaves(ac: AudioContext) {
+  const warm = () => {
+    try {
+      const o = ac.createOscillator();
+      for (const t of ['square', 'triangle', 'sawtooth', 'sine'] as OscillatorType[]) o.type = t;
+    } catch {
+      /* no matter: the first sound just builds its own */
+    }
+  };
+  const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  if (ric) ric(warm, { timeout: 2000 });
+  else setTimeout(warm, 300);
 }
 
 /** The shared audio context (made on the first tap), for the music too. */
