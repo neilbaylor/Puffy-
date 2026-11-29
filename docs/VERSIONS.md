@@ -426,3 +426,4 @@ version commit describes the change in more detail (`git log --format=%B`).
 - v0.421: A smoother moment when play starts after a level's fly-over, and lighter touch buttons.
 - v0.422: The first time each kind of sound plays it no longer costs the game a moment.
 - v0.423: Starting a battle stutters much less: the players' heroes are painted in the background during the countdown.
+- v0.424: The touch controls no longer get stuck on iPhone (the stick not moving, or JUMP not working, until you left the app and came back).
