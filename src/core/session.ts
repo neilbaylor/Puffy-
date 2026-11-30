@@ -9,5 +9,3 @@ export interface Session {
   players: PlayerSlot[];
 }
 
-/** Player colors used for HUD + name tags, independent of the character's own colors. */
-export const SLOT_COLORS = ['#ff4d6d', '#3fa7ff', '#ffc533'];

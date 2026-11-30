@@ -75,11 +75,23 @@ export const LEVELS: LevelInfo[] = [
     speech: 'Here goes nothing!',
     fishing: true,
   },
+  {
+    id: 6,
+    world: 'World 3',
+    title: 'The Rise of King Bob',
+    part: 'Part 2',
+    button: 'Part 6',
+    build: buildLevel6,
+    speech: 'Now for a nice relaxing dive',
+    chase: true,
+    // (ends in King Bob's rematch: Boss 6, the fishing contest in a storm)
+    fishing: true,
+  },
 ];
 
 /**
  * Work in progress, only on devices switched to it (localStorage puffy.dev = 1, or ?dev in the
- * address), or for the testers' accounts (TESTERS, in shared/testers): Plop Invasion · Part 2. Everyone else never sees it.
+ * address), or for the testers' accounts (TESTERS, in shared/testers): the levels in WIP. Everyone else never sees them.
  */
 export const DEV = (() => {
   try {
@@ -92,23 +104,8 @@ export const DEV = (() => {
     return /[?&]dev\b/.test(location.search);
   }
 })();
-/** Levels still being made: only testers see them. */
-const WIP: LevelInfo[] = [
-  {
-    id: 6,
-    world: 'World 3',
-    title: 'The Rise of King Bob',
-    part: 'Part 2',
-    button: 'Part 6',
-    build: buildLevel6,
-    speech: 'Now for a nice relaxing dive',
-    chase: true,
-    // (ends in King Bob's rematch: Boss 6, the fishing contest in a storm)
-    fishing: true,
-    wip: true,
-    testers: ['neil', 'founder'],
-  },
-];
+/** Levels still being made: only testers see them (none right now: Part 6 went out to everyone in v0.426). */
+const WIP: LevelInfo[] = [];
 let tester = false;
 /** A tester's signed in (or this is a dev device). */
 export const isTester = () => tester;

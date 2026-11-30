@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, TILE } from '../config';
 import { sfx } from '../core/sfx';
 import { FISH_SCALE, FISH_SIZE, type FishKind } from '../gfx/fish';
-import { BADGE, COLUMN, EDGE, SHADOW, STREAKS, TARGET } from '../gfx/chase';
+import { BADGE, COLUMN, STREAKS, TARGET } from '../gfx/chase';
 import { PACK_KINDS } from '../gfx/textures';
 import { SWIM_RUN, SWIM_WALK, type Player } from '../entities/Player';
 import type { Enemy } from '../entities/enemies/Enemy';
@@ -73,28 +73,6 @@ const SINK_V = 270;
 /** Swimming away once it's shaken off the landing (px/s, top speed). */
 const OFF_V = 300;
 
-/**
- * Which look the Fat Fish warning and the "they're behind you" marker have, while we try a few (a dev
- * device can pick another: localStorage puffy.chase6 = "<warning><marker>", each a, b or c — e.g. "cb").
- *   warning  a: the sign under the surface, the danger column, the target ring
- *            b: + a countdown ring round the sign (3, 2, 1), kept on the screen
- *            c: the sign up at the top of the screen with a bouncing arrow, the Fat Fish's shadow
- *               growing on the sea bed under the spot, a softer column
- *   marker   a: a red ball with an arrow and a "!"
- *            b: a badge with the lead fish's own face in it (whoever's leading), pulsing faster the closer they are
- *            c: the left edge of the screen glowing red, the lead fish peeking in at it
- */
-const STYLE = (() => {
-  let v = 'bb';
-  try {
-    const q = localStorage.getItem('puffy.chase6');
-    if (q && /^[abc][abc]$/.test(q)) v = q;
-  } catch {
-    // (no storage: the default)
-  }
-  return { warn: v[0], mark: v[1] };
-})();
-
 type TrailPt = { x: number; y: number; s: number };
 
 /**
@@ -132,11 +110,8 @@ interface Fall {
   t: number;
   sign: Phaser.GameObjects.Image;
   target: Phaser.GameObjects.Image;
-  /** (warning b) the countdown ring round the sign. */
+  /** The countdown ring round the sign. */
   ring?: SoftShapes;
-  /** (warning c) the arrow under the sign, and the shadow growing on the sea bed. */
-  down?: Phaser.GameObjects.Text;
-  shadow?: Phaser.GameObjects.Image;
   /** The countdown so far (3, 2, 1). */
   count: number;
   col: Phaser.GameObjects.TileSprite;
@@ -188,9 +163,8 @@ export class FishChase {
   private fall: Fall | null = null;
   private warned = false;
   private arrow: Phaser.GameObjects.Container;
-  /** (marker b) the lead fish's face in the badge; (marker c) the edge glow and the fish peeking in. */
+  /** The lead fish's face in the marker's badge. */
   private face: Phaser.GameObjects.Sprite | null = null;
-  private edge: Phaser.GameObjects.Image | null = null;
   /** How close behind they are, for the marker (0 far … 1 right there), eased. */
   private near = 0;
   private rumbleT = 0;
@@ -213,21 +187,10 @@ export class FishChase {
       this.fish.push({ kind, img, wake, back: i * GAP, lane: [0, -26, 22, -10][i], ph: i * 1.7, stun: 0, x: img.x, y: img.y, rx: w * k * 0.36, ry: h * k * 0.32 });
     });
     // the "they're right behind you" marker, at the left edge of the screen when the leader's off it
-    if (STYLE.mark === 'b') {
-      const badge = gs.add.image(0, 0, 'chase-badge').setOrigin(46 / BADGE.w, 0.5).setScale(0.5);
-      this.face = gs.add.sprite(0, 0, 'fish6-stone', 'an0');
-      this.arrow = gs.add.container(0, 0, [badge, this.face]).setDepth(DEPTH.text + 1).setVisible(false);
-    } else if (STYLE.mark === 'c') {
-      this.edge = gs.add.image(0, 0, 'chase-edge').setOrigin(0, 0).setDepth(DEPTH.text).setAlpha(0).setVisible(false);
-      this.face = gs.add.sprite(0, 0, 'fish6-stone', 'an0');
-      this.arrow = gs.add.container(0, 0, [this.face]).setDepth(DEPTH.text + 1).setVisible(false);
-    } else {
-      const g = softShapes(gs);
-      g.fillStyle(0x3a2418, 1).fillCircle(0, 0, 15).fillTriangle(-24, 0, -10, -11, -10, 11);
-      g.fillStyle(0xe8463f, 1).fillCircle(0, 0, 12.5).fillTriangle(-20, 0, -9, -8.5, -9, 8.5);
-      const ex = gs.add.text(0, 0, '!', { fontFamily: '"Lilita One", "Arial Black", sans-serif', fontSize: '20px', color: '#ffffff' }).setOrigin(0.5, 0.52);
-      this.arrow = gs.add.container(0, 0, [g, ex]).setDepth(DEPTH.text + 1).setVisible(false);
-    }
+    // (a badge with the lead fish's own face in it, whoever's leading, pulsing faster the closer they are)
+    const badge = gs.add.image(0, 0, 'chase-badge').setOrigin(46 / BADGE.w, 0.5).setScale(0.5);
+    this.face = gs.add.sprite(0, 0, 'fish6-stone', 'an0');
+    this.arrow = gs.add.container(0, 0, [badge, this.face]).setDepth(DEPTH.text + 1).setVisible(false);
     // (coming back to a checkpoint: no opening; they turn up behind you after a moment)
     if (opts.retry) gs.time.delayedCall(900, () => this.heroSplashed());
   }
@@ -422,7 +385,6 @@ export class FishChase {
     if (this.phase === 'done') return;
     this.phase = 'done';
     this.arrow.setVisible(false);
-    this.edge?.setVisible(false);
     const lead = this.fish[0];
     if (lead.img.visible) this.gs.sayAt(() => [lead.x, lead.y - lead.ry * 1.6], 'Grr… next time!', 1800);
     for (const f of this.fish) {
@@ -566,7 +528,7 @@ export class FishChase {
     this.marker(dt, leader);
   }
 
-  /** The "they're behind you" marker: at the left edge of the screen while the leader's off it (see STYLE). */
+  /** The "they're behind you" marker: at the left edge of the screen while the leader's off it (a badge with the lead fish's face). */
   private marker(dt: number, leader: PackFish) {
     const v = this.gs.viewRect;
     // (shown once it's mostly off the screen, not over the fish itself)
@@ -576,33 +538,11 @@ export class FishChase {
     this.near += (want - this.near) * Math.min(1, dt * 6);
     const t = this.gs.time.now / 1000;
     const y = Phaser.Math.Clamp(leader.y, v.top + 90, v.top + v.height - 140);
-    if (STYLE.mark === 'c' && this.edge && this.face) {
-      // the edge glows (stronger, faster the closer they are); the leader's nose peeks in
-      const glow = this.near > 0.02;
-      this.edge.setVisible(glow);
-      if (glow) {
-        const pulse = 0.7 + 0.3 * Math.sin(t * (5 + this.near * 9));
-        this.edge.setPosition(v.left, v.top).setDisplaySize(EDGE.w * (1.4 + this.near * 0.8), v.height).setAlpha(Math.min(1, 0.35 + this.near) * pulse);
-      }
-      this.arrow.setVisible(off);
-      if (off) {
-        this.syncFace(leader, 0.7);
-        // (its nose in at the edge: further in the closer it is)
-        const fw = this.face.displayWidth;
-        this.arrow.setPosition(v.left - fw * (0.32 - 0.22 * this.near), y + Math.sin(t * 3) * 5);
-      }
-      return;
-    }
     this.arrow.setVisible(off);
     if (!off) return;
-    if (STYLE.mark === 'b' && this.face) {
-      this.syncFace(leader, 0, true);
-      this.arrow.setPosition(v.left + 74, y);
-      this.arrow.setScale(1 + Math.max(0, Math.sin(t * (4 + this.near * 10))) * (0.06 + this.near * 0.1));
-      return;
-    }
-    this.arrow.setPosition(v.left + 86, y);
-    this.arrow.setScale(1 + Math.sin(t * 8.3) * 0.08);
+    this.syncFace(leader, 0, true);
+    this.arrow.setPosition(v.left + 74, y);
+    this.arrow.setScale(1 + Math.max(0, Math.sin(t * (4 + this.near * 10))) * (0.06 + this.near * 0.1));
   }
 
   /**
@@ -725,7 +665,6 @@ export class FishChase {
           sfx.thud();
           this.gs.tweens.add({ targets: [F.sign, F.target], alpha: 0, scale: 0.2, duration: 220, onComplete: () => { F.sign.destroy(); F.target.destroy(); } });
           F.ring?.destroy();
-          F.down?.destroy();
           this.gs.tweens.add({ targets: F.streaks, alpha: 0, duration: 200 });
         }
         break;
@@ -744,7 +683,7 @@ export class FishChase {
           this.gs.fx.dust(F.x - 40, F.bed, 8);
           this.gs.fx.dust(F.x + 40, F.bed, 8);
           this.gs.fx.stars(F.x, F.y - this.fatHalfH() * 0.6, 8);
-          this.gs.tweens.add({ targets: [F.col, F.shadow].filter(Boolean), alpha: 0, duration: 400 });
+          this.gs.tweens.add({ targets: F.col, alpha: 0, duration: 400 });
         }
         break;
       }
@@ -773,7 +712,6 @@ export class FishChase {
           F.fish?.destroy();
           F.streaks?.destroy();
           F.col.destroy();
-          F.shadow?.destroy();
           this.fall = null;
           return;
         }
@@ -838,19 +776,15 @@ export class FishChase {
       gs.fx.popText(Math.min(x, p.x + 260), water + 40, 'LOOK OUT ABOVE!', '#ffd23f', 22);
     } else gs.fx.popText(Math.min(x, p.x + 260), water + 40, 'FAT FISH!', '#ffd23f', 20);
     this.fall = { x, phase: 'warn', t: 0, sign, target, col, y: 0, vy: 0, bed, hitDone: false, count: 0 };
-    if (STYLE.warn === 'b') this.fall.ring = softShapes(gs).setDepth(DEPTH.text - 0.1);
-    if (STYLE.warn === 'c') {
-      this.fall.down = gs.add.text(x, 0, '▼', { fontFamily: '"Lilita One", "Arial Black", sans-serif', fontSize: '26px', color: '#ff5a4a', stroke: '#3a2418', strokeThickness: 5 }).setOrigin(0.5).setDepth(DEPTH.text);
-      this.fall.shadow = gs.add.image(x, bed - 2, 'chase-shadow').setDepth(DEPTH.enemies - 0.4).setAlpha(0).setScale(0.3);
-    }
+    this.fall.ring = softShapes(gs).setDepth(DEPTH.text - 0.1);
   }
 
-  /** The warning while it's up (see STYLE): `k` how far through it (0…1). */
+  /** The warning while it's up: kept on the screen, a ring round it running down, and 3, 2, 1 (`k`: how far through it, 0…1). */
   private warnLook(F: Fall, water: number, k: number) {
     const v = this.gs.viewRect;
     const bob = Math.sin(F.t * 7) * 4;
     const scale = SIGN_SCALE * (1 + Math.sin(F.t * 9) * 0.05);
-    if (STYLE.warn === 'b' && F.ring) {
+    if (F.ring) {
       // kept on the screen; a ring round it running down, and 3, 2, 1
       const sy = Math.max(water + 52, v.top + 58) + bob;
       F.sign.setPosition(F.x, sy).setScale(scale);
@@ -863,16 +797,6 @@ export class FishChase {
         F.count = n;
         this.gs.fx.popText(F.x + r + 18, sy - 10, String(n), '#ffd23f', 32);
       }
-      return;
-    }
-    if (STYLE.warn === 'c' && F.down && F.shadow) {
-      // up at the top of the screen, an arrow bouncing under it; its shadow on the sea bed grows
-      const sy = v.top + 46 + bob;
-      F.sign.setPosition(F.x, sy).setScale(scale);
-      F.down.setPosition(F.x, sy + 44 + Math.abs(Math.sin(F.t * 6)) * 10);
-      const w = this.fatHalfW() * 2.4;
-      F.shadow.setScale((w / SHADOW.w) * (0.35 + 0.65 * k), (w / SHADOW.w) * (0.35 + 0.65 * k)).setAlpha(0.25 + 0.65 * k);
-      F.col.setAlpha(0.25 + 0.2 * Math.abs(Math.sin(F.t * (5 + k * 6))));
       return;
     }
     F.sign.setPosition(F.x, water + 52 + bob).setScale(scale);
@@ -896,7 +820,6 @@ export class FishChase {
     F.col.x = nx;
     F.target.x = nx;
     F.fish?.setX(nx);
-    if (F.shadow) F.shadow.x = nx;
     // (the column down to the sea bed under it, as the bed rises and falls)
     if (Math.abs(dx) > 0.5) this.fitColumn(F, water);
   }
@@ -911,7 +834,6 @@ export class FishChase {
   private fitColumn(F: Fall, water: number) {
     F.bed = this.gs.groundUnder(F.x, water + 8) ?? water + 14 * TILE;
     F.col.setDisplaySize(this.fatHalfW() * 2, F.bed - water);
-    if (F.shadow) F.shadow.setPosition(F.x, F.bed - 2);
   }
 
   /** The target on the surface: a bit wider than the falling fish (its picture's drawn at 2×). */
@@ -934,8 +856,6 @@ export class FishChase {
     F.fish = fish;
     F.streaks = gs.add.image(F.x, F.y, 'chase-streaks').setOrigin(0.5, 1).setDepth(DEPTH.enemies + 1.9).setScale((this.fatHalfW() * 2) / (STREAKS.w * 1.5)).setAlpha(0);
     gs.fx.popText(F.x + this.fatHalfW() + 10, F.y, 'uh oh', '#ffffff', 14);
-    // (the sign up top would sit on it: it's done its job)
-    if (STYLE.warn === 'c') gs.tweens.add({ targets: [F.sign, F.down].filter(Boolean), alpha: 0, duration: 200 });
   }
 
   destroy() {
@@ -944,6 +864,5 @@ export class FishChase {
       f.wake.destroy();
     }
     this.arrow.destroy();
-    this.edge?.destroy();
   }
 }

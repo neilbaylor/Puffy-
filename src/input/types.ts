@@ -21,20 +21,6 @@ export const emptyInput = (): InputState => ({
   fire: false,
 });
 
-export function packInput(s: InputState): number {
-  return (+s.left) | (+s.right << 1) | (+s.run << 2) | (+s.jump << 3) | (+s.fire << 4);
-}
-
-export function unpackInput(n: number): InputState {
-  return {
-    left: !!(n & 1),
-    right: !!(n & 2),
-    run: !!(n & 4),
-    jump: !!(n & 8),
-    fire: !!(n & 16),
-  };
-}
-
 export type DeviceKind = 'touch' | 'keyboard' | 'gamepad';
 
 /** Anything that can drive a player: a keyboard layout, a gamepad, touch controls, (later) a network peer. */

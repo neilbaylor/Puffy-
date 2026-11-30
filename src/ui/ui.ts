@@ -29,8 +29,8 @@ import { account } from '../core/account';
 import { bossData } from '../scenes/WrestleScene';
 
 /**
- * The boss at the end of each level (the Bosses menu lists the ones from levels you've beaten). Boss 6,
- * King Bob's rematch, ends Part 6: only where Part 6 is (its testers: see levels.ts), like the Part.
+ * The boss at the end of each level (the Bosses menu lists the ones from levels you've beaten). Boss 6
+ * is King Bob's rematch, at the end of Part 6.
  */
 const BOSSES = [
   { level: 1, name: 'King Puff Ball Basketball 1', scene: 'Hoops' },
@@ -40,7 +40,7 @@ const BOSSES = [
   { level: 5, name: 'King Bob Fishing', scene: 'Fishing' },
   { level: 6, name: 'King Bob Fishing 2', scene: 'Fishing' },
 ] as const;
-/** A boss there is for this player: its level's in the game for them (Part 6 only for its testers). */
+/** A boss there is for this player: its level's in the game for them (a work-in-progress level's only for its testers). */
 const bossThere = (level: number) => LEVELS.some((l) => l.id === level);
 import { resetLives } from '../core/lives';
 import { bank } from '../core/bank';

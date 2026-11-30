@@ -2162,11 +2162,6 @@ export function paintRibbonSweep(ctx: Ctx) {
   ctx.fillStyle = sw;
   ctx.fillRect(0, 0, 120, RIBBON.h);
 }
-/** The ribbon's dark backing and its LED pixel grid (the panels go between the two). */
-export function paintRibbonBack(ctx: Ctx) {
-  ctx.fillStyle = '#060509';
-  ctx.fillRect(0, 0, RIBBON.w, RIBBON.h);
-}
 export function paintRibbonGrid(ctx: Ctx) {
   const { w, h } = RIBBON;
   ctx.fillStyle = 'rgba(0,0,0,0.2)';

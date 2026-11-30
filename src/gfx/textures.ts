@@ -15,10 +15,10 @@ import { drawHockeyNet, drawPuck, drawStick } from './hockey';
 import { MOUNTAIN_LOOKS, drawMountainFar, drawMountainMid, drawMountainNear } from './mountain';
 import './plopLooks'; // (registers Plop Invasion's palettes)
 import { POOWAVE_H, POOWAVE_W, drawPooOnGoat, drawPooPile, drawPooWave, drawStink, drawVolleyNetSide, drawVolleyball } from './plopworld';
-import { PLOP_DRESS, PLOP_FRAMES, PLOP_H, PLOP_W, drawPlop, type PlopKind } from './plops';
+import { PLOP_FRAMES, PLOP_H, PLOP_W, drawPlop, type PlopKind } from './plops';
 import { BUBBLE_FRAMES, BUBBLE_SIZE, CHASE_FRAMES, FISH_FRAMES, FISH_SIZE, SWIM_FRAMES, drawBubbleShot, drawFish, type FishKind } from './fish';
 import { FERRIS_SIZE, FERRIS_STAND, GONDOLA, GONDOLA_FRAMES, drawFerrisStand, drawFerrisWheel, drawGondola } from './ferris';
-import { BADGE, COLUMN, EDGE, SHADOW, SIGN, STREAKS, TARGET, WAKE, drawBedShadow, drawBehindBadge, drawDangerColumn, drawEdgeGlow, drawFallSign, drawFallStreaks, drawPackWake, drawSurfaceTarget } from './chase';
+import { BADGE, COLUMN, SIGN, STREAKS, TARGET, WAKE, drawBehindBadge, drawDangerColumn, drawFallSign, drawFallStreaks, drawPackWake, drawSurfaceTarget } from './chase';
 import { drawPoo } from './hazards';
 import { CLAM_FRAMES, CLAM_H, CLAM_W, NET_CELL_H, NET_W, TCRAB_FRAMES, TCRAB_H, TCRAB_W, drawClam, drawTennisCrab, drawTennisNet } from './tennis';
 import { CRAB_FRAMES, CRAB_H, CRAB_W, JELLY_FRAMES, JELLY_H, JELLY_W, SCHOOL_FRAMES, SEA_PROPS, SEA_PROP_H, SEA_PROP_W, SURFACE_H, TURTLE_FRAMES, TURTLE_H, TURTLE_W, drawCrab, drawJelly, drawLightRay, drawSchoolFish, drawSeaBubble, drawSeaFar, drawSeaMid, drawSeaNear, drawSeaProp, drawSeaSky, drawSurface, drawTurtle, GRASS_FRAMES, GRASS_H, GRASS_W, KELP_FRAMES, KELP_H, KELP_W, OCTO_FRAMES, OCTO_H, OCTO_W, drawGrassFrame, drawKelpFrame, drawOctopus } from './sea';
@@ -508,7 +508,6 @@ export function carrySteps(scene: Phaser.Scene, ch: (typeof CHARACTERS)[number])
   });
 }
 
-
 /** The arm angles of a hero's fishing-rod frames (c0…c8): from wound right back over the head to reaching forward. */
 export const CAST_ANGLES = [-2.6, -2.25, -1.9, -1.55, -1.2, -0.85, -0.5, -0.15, 0.2] as const;
 /**
@@ -664,8 +663,6 @@ function chaseSteps(scene: Phaser.Scene): Step[] {
         if (!T.exists('chase-target')) addCanvas(scene, 'chase-target', hires(TARGET.w, TARGET.h, 2, (ctx) => drawSurfaceTarget(ctx)));
         if (!T.exists('chase-streaks')) addCanvas(scene, 'chase-streaks', hires(STREAKS.w, STREAKS.h, 1.5, (ctx) => drawFallStreaks(ctx)));
         if (!T.exists('chase-wake')) addCanvas(scene, 'chase-wake', hires(WAKE.w, WAKE.h, 1.5, (ctx) => drawPackWake(ctx)));
-        if (!T.exists('chase-edge')) addCanvas(scene, 'chase-edge', hires(EDGE.w, EDGE.h, 1, (ctx) => drawEdgeGlow(ctx)));
-        if (!T.exists('chase-shadow')) addCanvas(scene, 'chase-shadow', hires(SHADOW.w, SHADOW.h, 1, (ctx) => drawBedShadow(ctx)));
         if (!T.exists('chase-badge')) addCanvas(scene, 'chase-badge', hires(BADGE.w, BADGE.h, 2, (ctx) => drawBehindBadge(ctx)));
         // the pier's Ferris wheel: the wheel (it turns), its stand, the gondolas
         const fr = LIGHT ? 1.25 : 1.625;
@@ -683,32 +680,8 @@ export function makeFishBubble(scene: Phaser.Scene) {
   return 'fish-bubble';
 }
 
-/** The volleyball referee: a little Plop in a striped referee's shirt (idle, blink, yell0, yell1), as `plop-ref`. */
-export function makePlopRef(scene: Phaser.Scene) {
-  if (scene.textures.exists('plop-ref')) return;
-  const st = STYLES[ART_STYLE];
-  const frames = ['idle', 'blink', 'yell0', 'yell1'] as const;
-  const fw = Math.round((PLOP_W + PLOP_PAD * 2) * 1.2);
-  const fh = Math.round((PLOP_H + PLOP_TOP) * 1.2);
-  const { c, ctx } = canvas(fw * frames.length, fh);
-  PLOP_DRESS.ref = true;
-  frames.forEach((f, i) => {
-    ctx.save();
-    ctx.translate(i * fw, 0);
-    ctx.scale(1.2, 1.2);
-    drawPlop(ctx, PLOP_PAD, PLOP_TOP, f, st, 'small');
-    ctx.restore();
-  });
-  PLOP_DRESS.ref = false;
-  addCanvas(scene, 'plop-ref', c, (t) => frames.forEach((f, i) => t.add(f, 0, i * fw, 0, fw, fh)), { release: true });
-}
-
-export function makePlops(scene: Phaser.Scene, kind: PlopKind) {
-  for (const step of plopSteps(scene, kind)) step.run();
-}
-
 /**
- * makePlops as loading-card steps: the sheet a third at a time, each in a frame of its own (see
+ * A kind of Plop's frame sheet as loading-card steps: a third at a time, each in a frame of its own (see
  * partSteps; in one step each sheet was a frame of 340-410 ms at 4x slow CPU behind the Plop King's
  * loading card), then what Plops throw and leave about.
  */
@@ -747,7 +720,6 @@ export function plopSteps(scene: Phaser.Scene, kind: PlopKind): Step[] {
     },
   ];
 }
-
 
 /** The props and particles, in a few pieces (so the loading screen never stalls on one long job). */
 function itemParts(scene: Phaser.Scene, pal: WorldPalette): (() => void)[] {
@@ -891,7 +863,6 @@ function itemParts(scene: Phaser.Scene, pal: WorldPalette): (() => void)[] {
   ];
 }
 
-
 const PUCK_R_ART = 7;
 
 /** Parallax layers, each horizontally tileable, drawn at BG_RES. Heights are world px. */
@@ -948,7 +919,7 @@ function makeBgLayer(scene: Phaser.Scene, id: string, layer: BgLayer, home = fal
   if (!c) return;
   // (its see-through top measured while its pixels are still here: see bgPieces — by the painting
   // worker, from its own, if it's painted there)
-  if (layer !== 'sky' && !NO_PIECES) {
+  if (layer !== 'sky') {
     if ((c as unknown) instanceof PendingCanvas) {
       layerPieces.delete(key);
       layerSolid.delete(key);
@@ -961,14 +932,6 @@ function makeBgLayer(scene: Phaser.Scene, id: string, layer: BgLayer, home = fal
 
 /** Each background layer's pieces, by key (see bgPieces). */
 const layerPieces = new Map<string, LayerPiece[]>();
-/** (localStorage puffy.noPieces = '1': layers shown whole, not measured — for side-by-side measurements) */
-const NO_PIECES = (() => {
-  try {
-    return localStorage.getItem('puffy.noPieces') === '1';
-  } catch {
-    return false;
-  }
-})();
 /** Each background layer's solid band, by key (see bgSolid). */
 const layerSolid = new Map<string, LayerSolid>();
 /**
@@ -979,7 +942,6 @@ const layerSolid = new Map<string, LayerSolid>();
 export function bgSolid(key: string): LayerSolid | undefined {
   return layerSolid.get(key);
 }
-
 
 /**
  * A background layer (hills, far islands, near ground) is a wide strip, mostly see-through above
@@ -1080,7 +1042,6 @@ const LAYER_SLICES = 6;
 
 export const BG_LAYER_IDS: readonly BgLayer[] = ['sky', 'far', 'hills', 'near'];
 
-
 /** Make sure a look's background layers exist (built right now if the boot hasn't got to them yet). */
 export function ensureLook(scene: Phaser.Scene, id: string, home = false) {
   for (const l of BG_LAYER_IDS) if (!scene.textures.exists(bgKey(l, id, home))) makeBgLayer(scene, id, l, home);
@@ -1127,11 +1088,6 @@ export function missingLookSteps(scene: Phaser.Scene, id: string): Step[] {
   return BG_LAYER_IDS.filter((l) => !scene.textures.exists(bgKey(l, id))).map((l) => ({ name: `bg-${l}:${id}`, run: () => {
     if (!scene.textures.exists(bgKey(l, id))) makeBgLayer(scene, id, l);
   } }));
-}
-
-/** All the looks (backgrounds) one level cycles through, drawn now if they aren't already. */
-export function ensureLevelLooks(scene: Phaser.Scene, level: number) {
-  for (const id of themesFor(level)) ensureLook(scene, id);
 }
 
 /**
@@ -1197,7 +1153,7 @@ const BADDIE_KEYS: Record<string, string[]> = {
   fish: ['fish-badguy', 'fish-badguybig', 'fish-bubble'],
   // (Kai the bad guy fish is only in Part 5: Part 6's gang has its own Kai, fish6-kai)
   kai: ['fish-kai'],
-  chase: ['fish6-stone', 'fish6-slinger', 'fish6-kai', 'fish6-zippy', 'fish6-fat', 'chase-sign', 'chase-col', 'chase-target', 'chase-streaks', 'chase-wake', 'chase-edge', 'chase-shadow', 'chase-badge', 'ferris-wheel', 'ferris-stand', 'ferris-car'],
+  chase: ['fish6-stone', 'fish6-slinger', 'fish6-kai', 'fish6-zippy', 'fish6-fat', 'chase-sign', 'chase-col', 'chase-target', 'chase-streaks', 'chase-wake', 'chase-badge', 'ferris-wheel', 'ferris-stand', 'ferris-car'],
   tennis: ['tcrab-red', 'tcrab-orange', 'clam', 'tennisnet'],
   football: FB_KEYS,
 };
@@ -1455,7 +1411,6 @@ export function ensureSeaArt(scene: Phaser.Scene) {
   addCanvas(scene, 'sea-sky', hires(1024, 160, BG_RES, (ctx) => drawSeaSky(ctx, 1024, 160)), undefined, { release: true });
   addCanvas(scene, 'sea-surface', hires(512, SURFACE_H, PROP_RES, (ctx) => drawSurface(ctx, 512)), undefined, { release: true });
 }
-
 
 /** Plop Park: the wall, scoreboard, backstop and lights behind; the turf, infield and bases in front; the ball. */
 export function makeBallpark(scene: Phaser.Scene) {

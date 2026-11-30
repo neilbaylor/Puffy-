@@ -4,7 +4,7 @@
  * "stage" units (1280 × 720, the same as the basketball arena); the scene shrinks it to the
  * game's world size so the heroes keep their usual size and physics.
  */
-import { JUMBO, STAGE_OX, STAGE_OY, drawJumboScreen, type ArenaStyle, type JumboContent } from './hoops';
+import { JUMBO, STAGE_OX, STAGE_OY, type ArenaStyle } from './hoops';
 import { rng, type Ctx } from './draw';
 import { STYLES, ellipsePts, roundRectPts, type Fill, type Pt } from './handdrawn';
 import { POO, POO_DARK, drawDrip, drawPooSwirl } from './plopworld';
@@ -285,8 +285,6 @@ function post(ctx: Ctx, x: number, footY: number, h: number, s: number) {
   ST.shape(ctx, ellipsePts(x, footY - h, 9 * s, 4 * s, 0, 16), STEEL, Math.round(x) + 9, { lw: 0.8 * s });
 }
 
-
-
 /**
  * The poo on the arena: drips off the rafters, the jumbotron and the decks, splats on the LED
  * boards, a brown haze, and fans holding up signs (drawn over the arena's front layer).
@@ -499,32 +497,6 @@ export const WR_CRAWL = { x: 50, y0: JUMBO.h - 18 + 1.5 };
 export const wrestleCrawlItems = (crawl: [string, string][]) => crawl.map(([text, color]) => ({ text, color }));
 /** The crawl's offset at time t (from the band's left; it loops every `loop`). */
 export const wrestleCrawlAt = (t: number, loop: number) => 6 - ((t * 46) % loop) - loop;
-
-/** With `withCrawl` false, the band without its text: the crawl is then its own strip (LedStrip). */
-export function drawWrestleJumbo(ctx: Ctx, c: JumboContent, t: number, crawl: [string, string][], withCrawl = true) {
-  drawJumboScreen(ctx, c, t, withCrawl ? {} : { crawl: false, grid: 'full' });
-  wrestleJumboBar(ctx);
-  if (!withCrawl) return;
-  const y0 = WR_CRAWL.y0;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(50, y0, JUMBO.w - 50, JUMBO.h - y0);
-  ctx.clip();
-  ctx.font = `400 12px ${FONT}`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  const items: [string, string][] = crawl.flatMap((it, i) => (i ? [['   ★   ', '#ffd23f'] as [string, string], it] : [it]));
-  const total = items.reduce((a, [s]) => a + ctx.measureText(s).width, 0) + ctx.measureText('   ★   ').width;
-  for (let x = 56 - ((t * 46) % total) - total; x < JUMBO.w; x += total) {
-    let xx = x;
-    for (const [s, col] of items) {
-      ctx.fillStyle = col;
-      ctx.fillText(s, xx, y0 + (JUMBO.h - y0) / 2 + 0.5);
-      xx += ctx.measureText(s).width;
-    }
-  }
-  ctx.restore();
-}
 
 /** The band the ring's jumbotron crawl runs in (over the screen's glass: the crawl has none). */
 export function wrestleJumboBar(ctx: Ctx) {

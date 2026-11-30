@@ -29,24 +29,10 @@ const CALL_ID = new Map<string, number>(CALLS.map((n, i) => [n, i]));
 const PROP_ID = new Map<string, number>(PROPS.map(([n], i) => [n, i]));
 const PATH_ID = new Map<string, number>(PATH_CALLS.map((n, i) => [n, i]));
 
-/**
- * (localStorage puffy.paintWorker, for side-by-side checks: 'off' the canvases of the page as before;
- * 'here' every picture played back on this thread, never the worker; 'direct' drawn straight onto an
- * OffscreenCanvas here, nothing written down)
- */
-const MODE = (() => {
-  try {
-    return localStorage.getItem('puffy.paintWorker') ?? '';
-  } catch {
-    return '';
-  }
-})();
-
 /** OffscreenCanvas with a 2D context, here (the worker's is checked as it starts). */
 export const OFFSCREEN = (() => {
   try {
     if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined' || typeof createImageBitmap === 'undefined') return false;
-    if (MODE === 'off') return false;
     const c = new OffscreenCanvas(1, 1).getContext('2d');
     return !!c && typeof (c as OffscreenCanvasRenderingContext2D).roundRect === 'function' && typeof c.createConicGradient === 'function';
   } catch {
@@ -94,7 +80,7 @@ function pageFonts(): PaintFont[] {
 
 /** The worker with least to do (started if there are fewer than WORKERS), or null: none (painted here). */
 function getWorker(): { w: Worker; has: number } | null {
-  if (broken || MODE === 'here') return null;
+  if (broken) return null;
   try {
     if (workers.length < WORKERS && workers.every((x) => x.has > 0)) {
       const w = new PaintWorker();
@@ -494,7 +480,6 @@ export class PendingCanvas {
     readonly opts?: CanvasRenderingContext2DSettings,
   ) {
     this.rec = new Recorder(this);
-    if (MODE === 'direct') this.rec.goReal();
   }
   getContext(_kind: '2d') {
     return this.rec as unknown as CanvasRenderingContext2D;
@@ -519,7 +504,6 @@ export function pendingCanvas(w: number, h: number, opts?: CanvasRenderingContex
 /** Pictures being painted (their textures not added yet), by texture key. */
 const pendingKeys = new Map<string, Promise<void>>();
 const allPending = new Set<Promise<void>>();
-export const isPainting = (key: string) => pendingKeys.has(key);
 export const isPaintingAny = () => allPending.size > 0;
 /** Once every picture being painted is back (and its texture added). */
 export async function whenPainted(): Promise<void> {

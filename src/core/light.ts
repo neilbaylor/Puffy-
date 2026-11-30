@@ -13,8 +13,6 @@
 import { VERSION } from '../version';
 
 export const LIGHT_KEY = 'puffy.light';
-/** What the old speed check (before v0.372) stored: measured afresh now (see core/lightPick). */
-export const LIGHT_SLOW = 'slow';
 /** What main.ts stores when the graphics run out of memory: light mode for this version. */
 export const LIGHT_AUTO = `auto:${VERSION}`;
 

@@ -1,7 +1,7 @@
 import { LevelBuilder, type LevelData } from './builder';
 
 /**
- * World 3 · "The Rise of King Bob" Part 2: THE CHASE (testers only for now).
+ * World 3 · "The Rise of King Bob" Part 2: THE CHASE.
  *
  * You start on a pier over the water: "Now for a nice relaxing dive" — a swan dive in. Then a
  * rumble from behind… the camera swings back to King Bob's gang (Stone, Slinger, Kai and Zippy):
