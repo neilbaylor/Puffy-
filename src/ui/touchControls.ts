@@ -145,8 +145,9 @@ export class TouchControls {
     addEventListener('touchcancel', allUp, { capture: true, passive: true });
     addEventListener('blur', () => this.release());
 
-    // never let the page scroll/zoom from game touches
-    this.root.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+    // (the page never scrolls or zooms from game touches: touch-action none on the controls and the
+    // page, see style.css — not a listener that may cancel each touch, which makes iOS hold every
+    // touch until the game's code has answered it)
     this.root.addEventListener('contextmenu', (e) => e.preventDefault());
     this.hide();
     // (what they hold, for the testers' recordings: see core/inputTrace)

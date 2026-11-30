@@ -572,7 +572,7 @@ export class UI {
       unlockAudio();
       primeMusic();
     };
-    for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, unlock, { once: true });
+    for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, unlock, { once: true, passive: true });
     // (no automatic full screen: the full-screen button, or installing the game as an app)
   }
 

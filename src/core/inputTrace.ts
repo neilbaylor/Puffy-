@@ -46,6 +46,10 @@ if (typeof window !== 'undefined') {
   addEventListener('touchmove', () => moves++, opt);
   for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture'] as const)
     addEventListener(type, (e) => line(type, `p${e.pointerId}${e.isPrimary ? '*' : ''} ${e.pointerType} ${under(e)}`), opt);
+  // (Safari's own pinch gestures, and the page's zoom: a gesture iOS keeps for itself takes the touches)
+  for (const type of ['gesturestart', 'gestureend'])
+    addEventListener(type, (e) => line(type, `scale ${((e as unknown as { scale?: number }).scale ?? 1).toFixed(2)}`), opt);
+  visualViewport?.addEventListener('resize', () => line('zoom', `scale ${visualViewport!.scale.toFixed(2)} ${Math.round(visualViewport!.width)}×${Math.round(visualViewport!.height)}`));
   addEventListener('blur', () => line('blur'));
   addEventListener('focus', () => line('focus'));
   document.addEventListener('visibilitychange', () => line(`page ${document.visibilityState}`), { capture: true });

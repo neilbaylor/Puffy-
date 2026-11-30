@@ -200,7 +200,11 @@ function start(refreshMs: number) {
     render: { antialias: true, pixelArt: false, roundPixels: false, powerPreference: 'high-performance', stencil: false },
     // (no pre-effects — glow, shadow… on a sprite — anywhere: without them Phaser doesn't keep their
     // dozens of drawing surfaces on the graphics chip; see also trimRenderTargets)
-    input: { activePointers: 4 },
+    // (Phaser's own input off: the game reads touches, keys and gamepads itself — ui/touchControls,
+    // input/keyboard, input/gamepad. Phaser's touch input listened to every touch on the page with
+    // listeners that may cancel them, so iOS held each touch until the game's code had answered it;
+    // nothing used what it gathered)
+    input: { keyboard: false, mouse: false, touch: false, gamepad: false, windowEvents: false },
     // (no tree of moving bodies: Phaser rebuilt it from every body on every physics step, a few
     // times a frame on a slow phone, to speed up checks among a few dozen bodies that mostly sit
     // still — nuggies, sleeping bad guys. Checking each one directly finds the same overlaps,
