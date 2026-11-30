@@ -429,3 +429,4 @@ version commit describes the change in more detail (`git log --format=%B`).
 - v0.424: The touch controls no longer get stuck on iPhone (the stick not moving, or JUMP not working, until you left the app and came back).
 - v0.425: The touch controls get unstuck in more cases on iPhone.
 - v0.426: Part 6 and its storm rematch with King Bob are open to everyone (after beating Part 5). Old unused code removed.
+- v0.427: Testers' recordings note the last touches, to track down the controls locking up on iPhone.
