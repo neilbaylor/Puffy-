@@ -202,7 +202,12 @@ function hookScenes() {
 /** Once, at the start: the game's own steps; then, each frame, the frame just gone closed. */
 export function installPlayLog(g: Phaser.Game) {
   game = g;
-  setFrameProbe(() => g.loop.frame);
+  setFrameProbe(() => {
+    // (the hero in a level: where, how fast across, and its state — whether it answered the controls)
+    const gs = g.scene.getScene('Game') as unknown as { sys: Phaser.Scenes.Systems; players?: { body: Phaser.Physics.Arcade.Body; state: string }[] } | null;
+    const p = gs?.sys.isActive() ? gs.players?.[0] : undefined;
+    return `f${g.loop.frame}${p ? ` hero ${Math.round(p.body.x)} vx ${Math.round(p.body.velocity.x)}${p.state === 'alive' ? '' : ` ${p.state}`}${gs?.sys.isPaused() ? ' paused' : ''}` : ''}`;
+  });
   g.events.on('prestep', () => {
     const now = performance.now();
     if (hooked.size < BOSSES.length) hookScenes();

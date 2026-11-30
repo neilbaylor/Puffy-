@@ -5,20 +5,21 @@
  * Kept in memory only: nothing on screen, sent only with a tester's recording.
  *
  * A line each: seconds since the page opened, what happened, the game's frame count (whether the
- * game was still running), then what it was — touches on the screen, the finger(s) it was about,
- * what's under it — and what the controls held then (see TouchControls.probe).
+ * game was still running) and the hero (where, how fast across, its state: whether it answered),
+ * then what it was — touches on the screen, the finger(s) it was about and where (screen px), what's
+ * under it — and what the controls held then (see TouchControls).
  */
 const MAX = 80;
 const lines: string[] = [];
 let controls: (() => string) | null = null;
-let frame: () => number = () => -1;
+let frame: () => string = () => '';
 /** Finger moves since the line before (not a line each: there are a great many). */
 let moves = 0;
 
 /** What the touch controls hold right now (see TouchControls). */
 export const setControlsProbe = (fn: () => string) => (controls = fn);
-/** The game's frame count (see playLog). */
-export const setFrameProbe = (fn: () => number) => (frame = fn);
+/** The game's frame count and the hero (see playLog). */
+export const setFrameProbe = (fn: () => string) => (frame = fn);
 
 const secs = () => (performance.now() / 1000).toFixed(2);
 const under = (e: Event) => {
@@ -29,7 +30,7 @@ const under = (e: Event) => {
 function line(what: string, detail = '') {
   const m = moves ? ` (+${moves} moves)` : '';
   moves = 0;
-  lines.push(`${secs()} ${what} f${frame()} ${detail}${m} | ${controls?.() ?? ''}`);
+  lines.push(`${secs()} ${what} ${frame()} ${detail}${m} | ${controls?.() ?? ''}`);
   if (lines.length > MAX) lines.shift();
 }
 
@@ -41,7 +42,7 @@ export const traceLines = () => [...lines];
 if (typeof window !== 'undefined') {
   const opt = { capture: true, passive: true };
   for (const type of ['touchstart', 'touchend', 'touchcancel'] as const)
-    addEventListener(type, (e) => line(type, `n${e.touches.length} [${[...e.changedTouches].map((t) => t.identifier).join(',')}] ${under(e)}`), opt);
+    addEventListener(type, (e) => line(type, `n${e.touches.length} [${[...e.changedTouches].map((t) => `${t.identifier}@${Math.round(t.clientX)},${Math.round(t.clientY)}`).join(' ')}] ${under(e)}`), opt);
   addEventListener('touchmove', () => moves++, opt);
   for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture'] as const)
     addEventListener(type, (e) => line(type, `p${e.pointerId}${e.isPrimary ? '*' : ''} ${e.pointerType} ${under(e)}`), opt);
