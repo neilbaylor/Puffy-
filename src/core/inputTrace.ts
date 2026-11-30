@@ -1,0 +1,51 @@
+/**
+ * The last few touches the page was told of, for the testers' recordings (see core/playLog): to
+ * tell, after the touch controls lock up on a phone, whether the browser stopped telling the page
+ * of touches at all, or told it and the controls didn't answer (and what was under the finger).
+ * Kept in memory only: nothing on screen, sent only with a tester's recording.
+ *
+ * A line each: seconds since the page opened, what happened, the game's frame count (whether the
+ * game was still running), then what it was — touches on the screen, the finger(s) it was about,
+ * what's under it — and what the controls held then (see TouchControls.probe).
+ */
+const MAX = 80;
+const lines: string[] = [];
+let controls: (() => string) | null = null;
+let frame: () => number = () => -1;
+/** Finger moves since the line before (not a line each: there are a great many). */
+let moves = 0;
+
+/** What the touch controls hold right now (see TouchControls). */
+export const setControlsProbe = (fn: () => string) => (controls = fn);
+/** The game's frame count (see playLog). */
+export const setFrameProbe = (fn: () => number) => (frame = fn);
+
+const secs = () => (performance.now() / 1000).toFixed(2);
+const under = (e: Event) => {
+  const el = e.target;
+  if (!(el instanceof Element)) return el === window ? 'window' : el === document ? 'document' : '?';
+  return el.tagName.toLowerCase() + (el.classList[0] ? `.${el.classList[0]}` : '');
+};
+function line(what: string, detail = '') {
+  const m = moves ? ` (+${moves} moves)` : '';
+  moves = 0;
+  lines.push(`${secs()} ${what} f${frame()} ${detail}${m} | ${controls?.() ?? ''}`);
+  if (lines.length > MAX) lines.shift();
+}
+
+/** A moment worth a line of its own (the game paused, resumed…). */
+export const traceMark = (what: string) => line(what);
+/** The lines so far, oldest first. */
+export const traceLines = () => [...lines];
+
+if (typeof window !== 'undefined') {
+  const opt = { capture: true, passive: true };
+  for (const type of ['touchstart', 'touchend', 'touchcancel'] as const)
+    addEventListener(type, (e) => line(type, `n${e.touches.length} [${[...e.changedTouches].map((t) => t.identifier).join(',')}] ${under(e)}`), opt);
+  addEventListener('touchmove', () => moves++, opt);
+  for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture'] as const)
+    addEventListener(type, (e) => line(type, `p${e.pointerId}${e.isPrimary ? '*' : ''} ${e.pointerType} ${under(e)}`), opt);
+  addEventListener('blur', () => line('blur'));
+  addEventListener('focus', () => line('focus'));
+  document.addEventListener('visibilitychange', () => line(`page ${document.visibilityState}`), { capture: true });
+}

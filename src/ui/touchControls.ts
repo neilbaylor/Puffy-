@@ -1,4 +1,5 @@
 import { pressAgain, touchState } from '../input/touch';
+import { setControlsProbe } from '../core/inputTrace';
 
 /**
  * On-screen controls for phones and tablets.
@@ -148,6 +149,12 @@ export class TouchControls {
     this.root.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
     this.root.addEventListener('contextmenu', (e) => e.preventDefault());
     this.hide();
+    // (what they hold, for the testers' recordings: see core/inputTrace)
+    setControlsProbe(() => {
+      const held = [touchState.left && 'L', touchState.right && 'R', touchState.run && 'run', touchState.jump && 'J', touchState.fire && 'F'].filter(Boolean).join('');
+      const look = this.root.hidden ? ' hidden' : this.root.classList.contains('pre') ? ' pre' : '';
+      return `stick ${this.stickId ?? '-'} buttons ${[...this.buttonPointers.keys()].join(',') || '-'} held ${held || '-'}${look}`;
+    });
   }
 
   private moveStick(x: number, y: number) {

@@ -58,6 +58,7 @@ html.benching, html.benching body { touch-action: auto; user-select: text; -webk
 #bench .play-detail h3 { margin: 12px 0 4px; font-size: 15px; }
 #bench .play-detail table { margin-bottom: 6px; }
 #bench .play-detail td { font-size: 13px; }
+#bench .play-detail pre.input-trace { white-space: pre; overflow-x: auto; font-size: 11px; line-height: 1.35; background: #0002; padding: 6px 8px; border-radius: 6px; max-height: 60vh; }
 #bench .scroll td.long { max-width: 220px; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--ink-soft); }
 #bench .scroll td.dev, #bench .scroll th:first-child { position: sticky; left: 0; z-index: 1; background: #fff; font-weight: 800; box-shadow: 1px 0 0 #3a241822; }
 #bench .scroll th:first-child { z-index: 2; background: #fff3d6; }
@@ -700,6 +701,7 @@ async function listPage() {
     worst?: { ms: number; at: number; top: [string, number][]; uploads: number; uploadMs: number; draws: number }[];
     profile?: { whole: Tally; slow: Tally | null } | null;
     profWhy?: string;
+    input?: string[];
   };
   // (each frame's time, split: the scenes' game logic, the engine round it — physics, tweens, timers —
   // and drawing; see core/playLog)
@@ -763,7 +765,10 @@ async function listPage() {
           r.profile.slow ? fnTable(`Functions in the slow frames, over 25 ms (${r.profile.slow.samples} samples; ms a slow frame)`, r.profile.slow.self) : ''
         }`
       : `<p class="msg soft">No function profile: ${esc(r.profWhy || 'recorded before v0.414')}.</p>`;
-    return `<div class="play-detail">${parts}${worst}${prof}</div>`;
+    const input = r.input?.length
+      ? `<h3>Last touches before it ended</h3><p class="msg soft">A line each: seconds, what the phone told the page, the game's frame count, touches on the screen [which finger] what's under it | what the controls held.</p><pre class="input-trace">${esc(r.input.join('\n'))}</pre>`
+      : '';
+    return `<div class="play-detail">${input}${parts}${worst}${prof}</div>`;
   };
   const last = playLast();
   const lastLine = `<p class="msg soft">This device's last recording: ${

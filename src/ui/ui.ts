@@ -1,3 +1,4 @@
+import { traceMark } from '../core/inputTrace';
 import Phaser from 'phaser';
 import { coverGame } from '../core/coverSkip';
 import { CHARACTERS, characterById, type CharacterDef } from '../data/characters';
@@ -1799,6 +1800,7 @@ export class UI {
   // ─────────────────────────────────────────── pause / results ──
 
   private pause() {
+    traceMark(this.gameScene && !this.screen ? 'pause' : `pause (not: ${this.gameScene ? 'a screen is up' : 'no game'})`);
     if (!this.gameScene || this.screen) return;
     this.game.scene.pause(this.gameScene.scene.key);
     this.touch.reset();
@@ -1831,6 +1833,7 @@ export class UI {
   }
 
   private resume() {
+    traceMark('resume');
     this.setScreen(null);
     if (this.gameScene) this.game.scene.resume(this.gameScene.scene.key);
   }

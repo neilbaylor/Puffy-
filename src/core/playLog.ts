@@ -5,6 +5,7 @@ import { account } from './account';
 import { apiBase } from './native';
 import { LIGHT } from './light';
 import { G12 } from './screen';
+import { setFrameProbe, traceLines } from './inputTrace';
 
 /**
  * A hidden recorder of how a level, a boss or a battle plays, for the testers' own devices only (an
@@ -201,6 +202,7 @@ function hookScenes() {
 /** Once, at the start: the game's own steps; then, each frame, the frame just gone closed. */
 export function installPlayLog(g: Phaser.Game) {
   game = g;
+  setFrameProbe(() => g.loop.frame);
   g.events.on('prestep', () => {
     const now = performance.now();
     if (hooked.size < BOSSES.length) hookScenes();
@@ -481,5 +483,7 @@ function summary(why: string): Record<string, unknown> {
     dpr: devicePixelRatio,
     hz: (window as unknown as { refreshHz?: number }).refreshHz ?? null,
     heapMb: mem ? r1(mem.usedJSHeapSize / 1e6) : null,
+    // (the last touches before it ended: see core/inputTrace)
+    input: traceLines(),
   };
 }
