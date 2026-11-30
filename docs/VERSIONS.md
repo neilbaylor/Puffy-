@@ -430,3 +430,4 @@ version commit describes the change in more detail (`git log --format=%B`).
 - v0.425: The touch controls get unstuck in more cases on iPhone.
 - v0.426: Part 6 and its storm rematch with King Bob are open to everyone (after beating Part 5). Old unused code removed.
 - v0.427: Testers' recordings note the last touches, to track down the controls locking up on iPhone.
+- v0.428: Testers' touch log notes where each touch was and whether the hero moved.
