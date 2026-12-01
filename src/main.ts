@@ -23,6 +23,7 @@ import { roundTextureIds } from './core/texIdFix';
 import { warmBatchShaders } from './core/shaderWarm';
 import { freeSwappedRenderTextures } from './core/dynamicTextureFix';
 import { installPlayLog, playFlush } from './core/playLog';
+import { installAnalytics } from './core/analytics';
 
 // (before any scene: see physicsFix)
 fixArcadeGroupWalk();
@@ -321,6 +322,8 @@ function start(refreshMs: number) {
   // handy for debugging from the console
   (window as unknown as { game: Phaser.Game; refreshHz: number }).game = game;
   (window as unknown as { refreshHz: number }).refreshHz = Math.round(1000 / refreshMs);
+  // (anonymous play analytics: levels started, finished and left — see core/analytics and index.html)
+  installAnalytics(game);
   // (a tester's level recording the last visit didn't get to send: now, once the start's settled — core/playLog)
   setTimeout(() => void playFlush().catch(() => {}), 8000);
   // (the testers' recorder of how levels, bosses and battles play: core/playLog)

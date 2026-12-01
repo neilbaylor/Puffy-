@@ -27,6 +27,8 @@ type GameLike = {
 };
 
 const LIST = new URLSearchParams(location.search).get('bench') === 'list';
+// (the analytics' events from this page are marked as the device check's, not a player's: see core/analytics)
+(window as unknown as { PFA?: { set(p: Record<string, unknown>): void } }).PFA?.set({ page: 'bench' });
 const FEELS = { great: 'Plays great', ok: 'Plays OK', struggles: 'Struggles' } as const;
 type Feel = keyof typeof FEELS;
 

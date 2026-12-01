@@ -6,6 +6,41 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
+    <script>
+      (function () { var ANALYTICS = { key: 'phc_wiqa6rdhEL9ovo2i9kPTEG4FKSikjn9GNApwkJaGN6GV', host: 'https://us.i.posthog.com', every: 15000 }; /* Analytics: events go straight to PostHog's capture endpoint (no PostHog library). PFA.ev(name, props) = a push to a list; the list is sent every 15 s from a worker, and by beacon when the page is hidden. Offline: kept and sent next open. Off for ?noan (remembered), headless test browsers, file:// and localhost (unless ?an; the Android/iOS app's own page is https://localhost, so it's on there). Puffy's own events: src/core/analytics.ts */
+        var A = window.PFA = { on: false, q: [], base: {}, ev: function () {}, set: function () {}, flush: function () {} };
+        try { var Q = location.search, ls = window.localStorage, now = Date.now();
+          var cap = window.Capacitor, nat = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+          if (/[?&]noan\b/.test(Q)) ls.setItem('pf_noan', '1'); if (/[?&]an=0\b/.test(Q)) ls.removeItem('pf_noan');
+          if (!ANALYTICS || ls.getItem('pf_noan') || (!/[?&]an\b/.test(Q) && (navigator.webdriver || location.protocol === 'file:' || (!nat && /^(localhost|127\.)/.test(location.hostname))))) return;
+          var hex = function (n) { var r = ''; for (var i = 0; i < n; i++) r += (Math.random() * 16 | 0).toString(16); return r; };
+          var uuid7 = function () { var h = ('000000000000' + Date.now().toString(16)).slice(-12), r = hex(18); return h.slice(0, 8) + '-' + h.slice(8) + '-7' + r.slice(0, 3) + '-' + (8 + (Math.random() * 4 | 0)).toString(16) + r.slice(3, 6) + '-' + r.slice(6, 18); };
+          var id = ls.getItem('pf_aid'), first = !id; if (!id) { id = 'pf-' + now.toString(36) + '-' + hex(8); ls.setItem('pf_aid', id); }
+          var last = +ls.getItem('pf_seen') || 0; ls.setItem('pf_seen', String(now));
+          var S = null; try { S = JSON.parse(ls.getItem('pf_sess') || 'null'); } catch (e) {} if (!S || !S.id || now - S.t > 18e5) S = { id: uuid7(), t: now };
+          var ua = navigator.userAgent || '', W = screen.width, H = screen.height, sa = !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone);
+          var os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac OS X' : /CrOS/.test(ua) ? 'Chrome OS' : /Linux/.test(ua) ? 'Linux' : 'Other';
+          var br = /CriOS|Chrome\//.test(ua) && !/Edg|OPR|SamsungBrowser/.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Edg/.test(ua) ? 'Microsoft Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Safari\//.test(ua) ? (/(iPhone|iPad|iPod)/.test(ua) && !/Version\//.test(ua) ? 'Mobile Safari (in-app)' : /Mobile/.test(ua) ? 'Mobile Safari' : 'Safari') : 'Other';
+          var dev = /iPad|Tablet/.test(ua) || (/Android/.test(ua) && !/Mobile/.test(ua)) || (os === 'iOS' && Math.min(W, H) >= 700) ? 'Tablet' : /Mobi|iPhone|Android/.test(ua) ? 'Mobile' : 'Desktop';
+          A.base = { $os: os, $browser: br, $device_type: dev, $screen_width: W, $screen_height: H, $host: location.host, $pathname: location.pathname, $current_url: location.origin + location.pathname, $lib: 'puffy', game: 'puffy', app: nat ? os + ' app' : sa ? 'home-screen app' : 'browser' };
+          try { var ref = document.referrer; if (ref && ref.indexOf(location.origin) !== 0) { A.base.$referrer = ref; A.base.$referring_domain = ref.split('/')[2] || ''; } } catch (e) {}
+          try { var old = JSON.parse(ls.getItem('pf_anq') || '[]'); if (old && old.length) A.q = old.slice(-300); ls.removeItem('pf_anq'); } catch (e) {} /* events from a visit that ended offline */
+          var enc = function (b) { return 'data=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(b))))); };
+          var WK = null; try { WK = new Worker(URL.createObjectURL(new Blob(["var enc = " + enc + "; onmessage = function (e) { var d = e.data; fetch(d.url, { method: 'POST', body: enc(d.b), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, keepalive: true, credentials: 'omit' }).then(function (r) { if (!r.ok && r.status >= 500) throw 0; }).catch(function () { postMessage(d.b); }); };"], { type: 'text/javascript' }))); WK.onmessage = function (e) { A.q = e.data.concat(A.q).slice(-300); if (!A.tm) A.tm = setTimeout(function () { A.tm = 0; A.flush(); }, ANALYTICS.every * 2); }; } catch (e) { WK = null; } /* (a send that failed comes back to the list, for the next try) */
+          A.on = true; A.id = id; A.t0 = now;
+          A.set = function (p) { for (var k in p) A.base[k] = p[k]; };
+          A.ev = function (n, p) { try { var t = Date.now(), o = {}, k; if (t - S.t > 18e5) S = { id: uuid7(), t: t }; S.t = t; for (k in A.base) o[k] = A.base[k]; for (k in p || {}) o[k] = p[k]; o.secs_open = Math.round((t - A.t0) / 1000); o.distinct_id = id; o.token = ANALYTICS.key; o.$session_id = S.id; A.q.push({ event: n, uuid: uuid7(), timestamp: new Date(t).toISOString(), properties: o }); if (!A.tm) A.tm = setTimeout(function () { A.tm = 0; A.flush(); }, ANALYTICS.every); } catch (e) {} };
+          A.flush = function (hide) { try { if (A.tm && hide) { clearTimeout(A.tm); A.tm = 0; } if (!A.q.length) return; try { ls.setItem('pf_sess', JSON.stringify(S)); } catch (e) {}
+            if (navigator.onLine === false) { if (hide) try { ls.setItem('pf_anq', JSON.stringify(A.q.slice(-300))); } catch (e) {} else if (!A.tm) A.tm = setTimeout(function () { A.tm = 0; A.flush(); }, ANALYTICS.every); return; }
+            var b = A.q; A.q = []; var url = ANALYTICS.host + '/e/?compression=base64&_=' + Date.now();
+            if (!hide && WK) { WK.postMessage({ b: b, url: url }); return; } /* the worker encodes and sends it: nothing of it on the main thread */
+            var body = enc(b); if (hide && navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/x-www-form-urlencoded' }))) return;
+            fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, keepalive: true, credentials: 'omit' }).then(function (r) { if (!r.ok && r.status >= 500) throw 0; }).catch(function () { A.q = b.concat(A.q).slice(-300); if (!A.tm) A.tm = setTimeout(function () { A.tm = 0; A.flush(); }, ANALYTICS.every * 2); }); } catch (e) {} };
+          A.ev('app_open', { first_visit: first, days_away: last ? Math.floor((now - last) / 864e5) : null, link: (location.hash || '').slice(0, 32) || null });
+          var hid = 0; document.addEventListener('visibilitychange', function () { try { if (document.visibilityState === 'hidden') { hid = Date.now(); A.ev('app_hide', A.st ? A.st() : null); A.flush(true); } else if (hid) { var away = Math.round((Date.now() - hid) / 1000); hid = 0; A.ev('app_back', { away_secs: away }); } } catch (e) {} });
+          addEventListener('pagehide', function () { A.flush(true); });
+        } catch (e) {} })();
+    </script>
     <meta name="theme-color" content="#5fc4ff" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

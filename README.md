@@ -80,3 +80,11 @@ src/
 - **Music:** `Level_Clear` loops during play (it keeps going through checkpoint restarts); `Hoops_Arcade` plays in the palace.
 - **Online-ready input:** every player is driven by an `InputSource` returning 5 booleans
   (`packInput` squeezes that into one byte), so network players can plug in later.
+
+## Analytics
+
+Simple, anonymous play analytics go to PostHog (the same project as Tee Party; every event carries
+`game: 'puffy'`). There's no PostHog library: a small script at the top of `index.html` (`window.PFA`)
+keeps a list of events and sends it every 15 s from a Web Worker, or as a beacon when the page is hidden.
+The game's own events (levels, bosses, battles, quits) are in `src/core/analytics.ts`. It's off for
+`?noan` (remembered on that device; `?an=0` turns it back on), test browsers and localhost; `?an` forces it on.
