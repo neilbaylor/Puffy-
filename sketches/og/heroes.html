@@ -1,0 +1,13 @@
+<!doctype html><html><body style="margin:0;background:#0000">
+<!-- The heroes drawn large on transparent canvases (window.__heroes: data URLs), for share images and the like. Open under `npm run dev`: /sketches/og/heroes.html -->
+<script type="module">
+import { drawHeroCard } from '../../src/gfx/draw';
+import { CHARACTERS } from '../../src/data/characters';
+const out = {};
+for (const ch of CHARACTERS) for (const pose of ['idle0', 'shoot', 'jump', 'walk2']) {
+  const c = document.createElement('canvas'); c.width = 900; c.height = 900;
+  drawHeroCard(c, ch, pose);
+  out[`${ch.id}-${pose}`] = c.toDataURL('image/png');
+}
+window.__heroes = out;
+</script></body></html>
