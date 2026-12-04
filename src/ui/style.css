@@ -2711,54 +2711,152 @@ kbd {
 /* signed in: the battle name is your player's (not editable) */
 .bl-namebox.locked input { cursor: default; }
 
-/* the signed-in account card: Sign out in the bottom-left corner, Done on the right under the table
-   (a little space above it), and the hero lined up with the table (not the whole card) */
-.acct-card { position: relative; align-items: flex-start; }
-.acct-card .acct-out { position: absolute; left: 22px; bottom: 28px; }
-/* (the same size as Done, and level with it: on the panel's bottom padding) */
-.acct-card .acct-out { font-size: clamp(14px, 2.4vmin, 18px); padding: 7px 16px 6px; top: 18px; right: 22px; left: auto; bottom: auto; }
-/* (the greeting stays clear of Sign out; a touch smaller than other cards' titles) */
-.acct-card .results-body h2 { padding-right: clamp(128px, 18vmin, 150px); font-size: clamp(22px, 4.4vmin, 32px); overflow-wrap: anywhere; }
-@media (max-height: 500px) {
-  .acct-card .acct-out { top: 12px; right: 18px; padding: 6px 13px 5px; }
-  .acct-card .results-body h2 { font-size: clamp(22px, 6.4vh, 28px); padding-right: 118px; }
+/* signed in: your player card (a collectible card, tilted), and beside it your journey and the buttons.
+   Everything's in em off the wrapper's font size, which follows the screen's height (a phone held
+   sideways is short) */
+.acct-me { overflow: auto; }
+.acct-pc {
+  display: flex;
+  align-items: center;
+  gap: 2.6em;
+  font-size: clamp(11px, 3.4vh, 19px);
+  margin: auto;
 }
-.acct-card .results-hero { margin-top: clamp(22px, 5vmin, 40px); }
-/* (a grid: the hero and the stats side by side as before, with Done on its own row under both, centred) */
-.acct-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; row-gap: 0; }
-/* Done: centred across the whole card and a bit wider */
-.acct-card .acct-done-row { grid-column: 1 / -1; justify-content: center; margin-top: 18px; }
-.acct-card .acct-done-row .btn { min-width: clamp(150px, 26vmin, 210px); padding-top: 9px; padding-bottom: 8px; }
-@media (max-height: 500px) {
-  .acct-card .row { margin-top: 18px; }
-  .acct-card .results-hero { margin-top: 22px; }
+.pc-card {
+  position: relative;
+  flex: none;
+  width: 18.5em;
+  border: 0.3em solid var(--ink);
+  border-radius: 1.7em;
+  background: var(--paper);
+  box-shadow: 0 0.6em 0 var(--ink);
+  transform: rotate(-3deg);
+  padding-bottom: 1.1em;
+  animation: pc-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
-/* the player card's table: bigger on both sides, with room above it under the greeting */
-.acct-card .stat-list { margin-top: clamp(10px, 2.6vmin, 18px); gap: 6px 22px; }
-.acct-card .stat-list dt { font-size: clamp(17px, 3vmin, 21px); }
-.acct-card .stat-list dd { font-size: clamp(22px, 4vmin, 27px); }
-.acct-card .stat-list .rb-ico, .acct-card .stat-list .aura-ico { transform: scale(1.2); }
-@media (max-height: 500px) {
-  .acct-card .stat-list { margin-top: 10px; gap: 3px 22px; }
-  .acct-card .stat-list dt { font-size: 17px; }
-  .acct-card .stat-list dd { font-size: 22px; }
+@keyframes pc-in { from { transform: rotate(-10deg) scale(0.8); opacity: 0; } }
+.pc-win {
+  height: 12.2em;
+  margin: 0.75em 0.75em 0;
+  border: 0.23em solid var(--ink);
+  border-radius: 1.1em;
+  overflow: hidden;
+  background: linear-gradient(#7fd0ff, #c8ecff 70%, #9fe0b8 70%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
-
-/* Delete account: a real button, Sign out's size, under the hero (left column); Done moves over
-   under the table (right column) */
-.acct-card .acct-del {
-  grid-column: 1;
-  justify-self: center;
-  margin-top: 18px;
-  font-size: clamp(14px, 2.4vmin, 18px);
-  padding: 7px 14px 6px;
+.pc-win canvas { width: 11.5em; height: 11.5em; margin-bottom: -0.4em; }
+.pc-tag {
+  position: absolute;
+  top: 1.2em;
+  left: 1.2em;
+  z-index: 1;
+  background: #fff;
+  border: 0.16em solid var(--ink);
+  border-radius: 0.6em;
+  padding: 0.05em 0.5em;
+  font: 900 0.85em var(--body);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.pc-plate {
+  position: relative;
+  margin: -1.25em 1.7em 0;
+  background: var(--gold);
+  border: 0.23em solid var(--ink);
+  border-radius: 0.9em;
+  box-shadow: 0 0.23em 0 var(--ink);
+  text-align: center;
+  font: 400 1.85em / 1.25 var(--display);
+  padding: 0 0.3em 0.05em;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  color: #a3402c;
 }
-/* (Done at the right edge, Delete account's words on the same baseline as Done's) */
-.acct-card .acct-del + .acct-done-row { grid-column: 2; justify-content: flex-end; }
-.acct-card .acct-del, .acct-card .acct-del + .acct-done-row { align-self: baseline; }
-@media (max-height: 500px) { .acct-card .acct-del { padding: 6px 11px 5px; font-size: 14px; } }
+.pc-stats {
+  margin: 0.7em 1.25em 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.15em 0.6em;
+  font-weight: 900;
+  color: var(--ink-soft);
+}
+.pc-stats dd {
+  margin: 0;
+  font: 400 1.3em var(--display);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25em;
+}
+.pc-stats .rb-ico { width: 0.62em; height: 0.85em; }
+.pc-stats .aura-ico { width: 0.95em; height: 0.8em; }
+.pc-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9em; width: 25em; }
+.pc-eb { font: 900 0.95em var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: #fffc; text-shadow: 0 2px 0 #0006; }
+.pc-trail {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  row-gap: 0.4em;
+  background: var(--paper);
+  border: 0.23em solid var(--ink);
+  border-radius: 1.1em;
+  box-shadow: 0 0.3em 0 var(--ink);
+  padding: 0.8em 0.5em 0.6em;
+  margin-top: -0.4em;
+}
+.pc-trail .step { position: relative; display: flex; justify-content: center; align-items: center; height: 3em; }
+/* the line to the step before (green once you're past it) */
+.pc-trail .step + .step::before {
+  content: '';
+  position: absolute;
+  right: 50%;
+  width: 100%;
+  top: calc(50% - 0.2em);
+  height: 0.4em;
+  background: #c9bba9;
+}
+.pc-trail .step.done + .step::before { background: #4fc35a; box-shadow: inset 0 0.12em 0 var(--ink), inset 0 -0.12em 0 var(--ink); }
+.pc-trail .dot {
+  position: relative;
+  z-index: 1;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  border: 0.23em solid var(--ink);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 400 1.15em var(--display);
+  box-sizing: border-box;
+}
+.pc-trail .done .dot { background: #4fc35a; color: #fff; }
+.pc-trail .done .dot svg { width: 1em; height: 1em; }
+.pc-trail .now .dot { background: var(--gold); font-size: 1.3em; width: 2.25em; height: 2.25em; box-shadow: 0 0.18em 0 var(--ink); }
+.pc-trail .world { text-align: center; font: 900 0.72em var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); line-height: 1.15; padding: 0 0.2em; }
+.pc-btns { display: flex; gap: 0.9em; margin-top: 0.4em; }
+.pc-btns .btn { min-width: 7.5em; }
+.pc-del {
+  background: none;
+  border: 0;
+  padding: 0.5em 0.2em;
+  margin: -0.3em 0 0 -0.2em;
+  font: 800 0.95em var(--body);
+  color: #ffc4bd;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.pc-del:hover { color: #fff; }
+/* narrow (a phone held upright, a small window): the card on top, the rest under it */
+@media (max-width: 640px) {
+  .acct-pc { flex-direction: column; gap: 1.6em; font-size: clamp(11px, 3.4vw, 15px); padding: 0.5em 0 1em; }
+  .pc-side { width: min(25em, 100%); align-items: center; }
+}
 /* its "are you sure?" card, over the account card */
 .acct-sure {
   position: absolute;

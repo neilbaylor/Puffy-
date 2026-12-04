@@ -840,24 +840,51 @@ export class UI {
       this.setScreen(off);
       return;
     }
-    // signed in: like the end-of-level card — your hero on the left, your player's stats on the right
+    // signed in: your player card (your hero, name and stats), and beside it your journey through the
+    // Parts and the buttons
+    const hero = CHARACTERS[this.selected] ?? CHARACTERS[0];
+    const at = latestLevel();
+    const beaten = progress.beaten;
+    const parts = LEVELS.filter((l) => l.build && !l.wip);
+    const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="#3a2418" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const steps = parts
+      .map((l) => {
+        const state = l.id <= beaten ? 'done' : l.id === at ? 'now' : '';
+        const num = esc(l.button ?? l.part).replace(/\D+/g, '');
+        return `<div class="step ${state}" style="grid-row:1"><span class="dot">${state === 'done' ? TICK : num}</span></div>`;
+      })
+      .join('');
+    // (each world's name under its Parts)
+    const worlds: { title: string; n: number }[] = [];
+    for (const l of parts) {
+      const last = worlds[worlds.length - 1];
+      if (last && last.title === l.title) last.n++;
+      else worlds.push({ title: l.title, n: 1 });
+    }
+    const worldRow = worlds.map((w) => `<div class="world" style="grid-row:2;grid-column:span ${w.n}">${esc(w.title)}</div>`).join('');
+    const upTo = beaten >= Math.max(...parts.map((l) => l.id)) ? 'All done!' : esc(levelInfo(at).button ?? levelInfo(at).part);
     const el = u
-      ? h(`<div class="screen modal acct">
-      <div class="panel results acct-card">
-        <button class="btn btn-alt acct-out" data-act="out">Sign out</button>
-        <div class="results-hero"><canvas width="160" height="160"></canvas></div>
-        <div class="results-body">
-          <h2>Hi ${esc(u.name)}!</h2>
-          <dl class="stat-list">
-            <dt>Root beer <i class="rb-ico"></i></dt><dd>${bank.rootbeerLeft}</dd>
-            <dt>Nuggies eaten <i class="aura-ico"></i></dt><dd>${Math.max(u.nuggies, bank.nuggies)}</dd>
+      ? h(`<div class="screen modal acct acct-me">
+      <div class="acct-pc">
+        <div class="pc-card">
+          <span class="pc-tag">Plays as ${esc(hero.name)}</span>
+          <div class="pc-win"><canvas width="160" height="160"></canvas></div>
+          <div class="pc-plate">${esc(u.name)}</div>
+          <dl class="pc-stats">
+            <dt>Root beer</dt><dd><i class="rb-ico"></i>${bank.rootbeerLeft}</dd>
+            <dt>Nuggies eaten</dt><dd><i class="aura-ico"></i>${Math.max(u.nuggies, bank.nuggies)}</dd>
             <dt>Bad guys beaten</dt><dd>${Math.max(u.kills, bank.kills)}</dd>
-            <dt>Current level</dt><dd>${esc(levelInfo(latestLevel()).button ?? levelInfo(latestLevel()).part)}</dd>
+            <dt>Up to</dt><dd>${upTo}</dd>
           </dl>
         </div>
-        <button class="btn btn-alt acct-del" data-act="del">Delete account</button>
-        <div class="row acct-done-row">
-          <button class="btn btn-go" data-act="back">Done</button>
+        <div class="pc-side">
+          <div class="pc-eb">Your journey</div>
+          <div class="pc-trail" style="--n:${parts.length}">${steps}${worldRow}</div>
+          <div class="pc-btns">
+            <button class="btn btn-go" data-act="back">Done</button>
+            <button class="btn btn-alt" data-act="out">Sign out</button>
+          </div>
+          <button class="pc-del" data-act="del">Delete account</button>
         </div>
       </div>
     </div>`)
@@ -877,7 +904,7 @@ export class UI {
         </div>
       </div>
     </div>`);
-    if (u) this.liveHero(el.querySelector('canvas')!, CHARACTERS[this.selected] ?? CHARACTERS[0], () => this.screen === el);
+    if (u) this.liveHero(el.querySelector('canvas')!, hero, () => this.screen === el);
     const back = () => {
       sfx.back();
       this.showStart();
