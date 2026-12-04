@@ -1965,7 +1965,10 @@ export class UI {
       : '';
     const el = h(`<div class="screen modal">
       <div class="panel results gameover go-a">
-        <div class="results-hero"><canvas width="160" height="160"></canvas></div>
+        <div class="results-hero">
+          <canvas width="160" height="160"></canvas>
+          <button class="btn btn-alt btn-small" data-act="hero">Pick player</button>
+        </div>
         <div class="results-body">
           <p class="eyebrow">${levelName(this.level)}</p>
           <h2 class="t-logo t-red">${logoText('Out of lives!')}</h2>
@@ -1974,7 +1977,6 @@ export class UI {
           <p class="go-note">Try again from the start, with 3 spare lives.</p>
           <div class="row">
             <button class="btn btn-go" data-act="again">Try again</button>
-            <button class="go-link" data-act="hero">Pick player</button>
           </div>
         </div>
       </div>

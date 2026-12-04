@@ -3426,10 +3426,12 @@ html.light .start .logo span { transform: rotate(-2deg); }
 .t-logo.t-red .t-letters, .t-logo.t-red i { color: #ff6b5d; }
 @media (max-height: 500px) { .results h2.t-logo { font-size: clamp(28px, 9vh, 40px); } }
 
-/* Out of lives: the hero pops out of the card's corner, then how far you got along the level */
-.go-a { overflow: visible; max-width: min(100%, 640px); align-items: center; }
-.go-a .results-hero { align-self: flex-start; margin: clamp(-44px, -6vmin, -24px) 0 0 -6px; }
-.go-a .results-hero canvas { transform: rotate(-8deg); animation: none; }
+/* Out of lives: like Level clear — the hero on the left with Pick player under them — then how far
+   you got along the level */
+.go-a { max-width: min(100%, 640px); align-items: flex-start; }
+.go-a .results-hero { gap: 0; }
+.go-a .results-hero canvas { max-width: 150px; }
+.go-a .results-hero .btn-small { margin-top: -6px; }
 .go-a .results-body { gap: 0; }
 .go-far { margin: 2px 0 0; font-weight: 900; font-size: clamp(15px, 2.8vmin, 18px); }
 .go-far b { font: 400 1.3em var(--display); }
@@ -3442,10 +3444,7 @@ html.light .start .logo span { transform: rotate(-2deg); }
 .go-me { position: absolute; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -60%); }
 .go-note { margin: 10px 0 10px; font-weight: 800; font-size: clamp(12px, 2.2vmin, 14px); color: var(--ink-soft); }
 .go-a .row { align-items: center; margin-top: 0; }
-.go-link { background: none; border: 0; padding: 8px 6px; font: 900 clamp(14px, 2.5vmin, 16px) var(--body); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
-.go-link:hover { color: var(--ink); }
 @media (max-height: 500px) {
-  .go-a .results-hero { margin-top: -26px; }
   .go-bar { margin-top: 18px; }
   .go-note { margin: 8px 0; }
 }
