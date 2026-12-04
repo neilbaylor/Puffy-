@@ -3448,3 +3448,5 @@ html.light .start .logo span { transform: rotate(-2deg); }
   .go-bar { margin-top: 18px; }
   .go-note { margin: 8px 0; }
 }
+/* Level clear: a little room above and below its table */
+.results:not(.gameover) .results-body > .stat-list { margin: clamp(6px, 1.6vmin, 12px) 0 clamp(8px, 2vmin, 14px); }
