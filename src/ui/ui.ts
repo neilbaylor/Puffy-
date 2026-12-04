@@ -887,7 +887,7 @@ export class UI {
             <button class="btn btn-go" data-act="back">Done</button>
             <button class="btn btn-alt" data-act="out">Sign out</button>
           </div>
-          <button class="pc-del" data-act="del">Delete account</button>
+          <button class="btn btn-alt pc-del" data-act="del">Delete account</button>
         </div>
       </div>
     </div>`)
