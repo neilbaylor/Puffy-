@@ -870,9 +870,9 @@ export class UI {
       ? h(`<div class="screen modal acct acct-me">
       <div class="acct-pc">
         <div class="pc-card">
-          <span class="pc-tag">Plays as ${esc(hero.name)}</span>
           <div class="pc-win"><canvas width="160" height="160"></canvas></div>
           <div class="pc-plate">${esc(u.name)}</div>
+          <button class="btn btn-alt pc-del" data-act="del">Delete account</button>
           <dl class="pc-stats">
             <dt>Root beer</dt><dd><i class="rb-ico"></i>${bank.rootbeerLeft}</dd>
             <dt>Nuggies eaten</dt><dd><i class="aura-ico"></i>${Math.max(u.nuggies, bank.nuggies)}</dd>
@@ -887,7 +887,6 @@ export class UI {
             <button class="btn btn-go" data-act="back">Done</button>
             <button class="btn btn-alt" data-act="out">Sign out</button>
           </div>
-          <button class="btn btn-alt pc-del" data-act="del">Delete account</button>
         </div>
       </div>
     </div>`)

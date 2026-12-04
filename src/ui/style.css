@@ -2747,19 +2747,6 @@ kbd {
   justify-content: center;
 }
 .pc-win canvas { width: 11.5em; height: 11.5em; margin-bottom: -0.4em; }
-.pc-tag {
-  position: absolute;
-  top: 1.2em;
-  left: 1.2em;
-  z-index: 1;
-  background: #fff;
-  border: 0.16em solid var(--ink);
-  border-radius: 0.6em;
-  padding: 0.05em 0.5em;
-  font: 900 0.85em var(--body);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
 .pc-plate {
   position: relative;
   margin: -1.25em 1.7em 0;
@@ -2842,7 +2829,9 @@ kbd {
 .pc-btns .btn { min-width: 7.5em; }
 /* Delete account: a real button, smaller than Done and Sign out, its words in red */
 .pc-del {
-  font-size: 0.95em;
+  display: block;
+  margin: 0.75em auto 0;
+  font-size: 0.8em;
   padding: 0.45em 0.95em 0.4em;
   border-radius: 0.8em;
   box-shadow: 0 0.25em 0 var(--ink);
