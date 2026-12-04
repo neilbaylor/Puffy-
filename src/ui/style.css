@@ -2736,7 +2736,7 @@ kbd {
 }
 @keyframes pc-in { from { transform: rotate(-10deg) scale(0.8); opacity: 0; } }
 .pc-win {
-  height: 12.2em;
+  height: 10.6em;
   margin: 0.75em 0.75em 0;
   border: 0.23em solid var(--ink);
   border-radius: 1.1em;
@@ -2746,7 +2746,7 @@ kbd {
   align-items: flex-end;
   justify-content: center;
 }
-.pc-win canvas { width: 11.5em; height: 11.5em; margin-bottom: -0.4em; }
+.pc-win canvas { width: 10.2em; height: 10.2em; margin-bottom: -0.4em; }
 .pc-plate {
   position: relative;
   margin: -1.25em 1.7em 0;
@@ -2762,7 +2762,7 @@ kbd {
   white-space: nowrap;
 }
 .pc-stats {
-  margin: 0.7em 1.25em 0;
+  margin: 1.1em 1.25em 0;
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
