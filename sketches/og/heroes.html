@@ -4,7 +4,7 @@
 import { drawHeroCard } from '../../src/gfx/draw';
 import { CHARACTERS } from '../../src/data/characters';
 const out = {};
-for (const ch of CHARACTERS) for (const pose of ['idle0', 'shoot', 'jump', 'walk2']) {
+for (const ch of CHARACTERS) for (const pose of ['idle0', 'shoot', 'jump', 'walk2', 'hurt', 'fall']) {
   const c = document.createElement('canvas'); c.width = 900; c.height = 900;
   drawHeroCard(c, ch, pose);
   out[`${ch.id}-${pose}`] = c.toDataURL('image/png');
