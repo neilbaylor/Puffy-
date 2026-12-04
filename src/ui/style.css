@@ -2731,7 +2731,7 @@ kbd {
   background: var(--paper);
   box-shadow: 0 0.6em 0 var(--ink);
   transform: rotate(-3deg);
-  padding-bottom: 1.1em;
+  padding-bottom: 0.9em;
   animation: pc-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 @keyframes pc-in { from { transform: rotate(-10deg) scale(0.8); opacity: 0; } }
@@ -2749,6 +2749,7 @@ kbd {
 .pc-win canvas { width: 10.2em; height: 10.2em; margin-bottom: -0.4em; }
 .pc-plate {
   position: relative;
+  z-index: 1;
   margin: -1.25em 1.7em 0;
   background: var(--gold);
   border: 0.23em solid var(--ink);
@@ -2762,7 +2763,7 @@ kbd {
   white-space: nowrap;
 }
 .pc-stats {
-  margin: 1.1em 1.25em 0;
+  margin: 0.9em 1.25em 0;
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
@@ -2838,13 +2839,17 @@ kbd {
 }
 .pc-btns .btn { min-width: 7.5em; }
 /* Delete account: a real button, smaller than Done and Sign out, its words in red */
+/* Delete account: a tab hanging from the name plate (tucked under its bottom edge) */
 .pc-del {
+  position: relative;
+  z-index: 0;
   display: block;
-  margin: 0.75em auto 0;
-  font-size: 0.8em;
-  padding: 0.45em 0.95em 0.4em;
-  border-radius: 0.8em;
-  box-shadow: 0 0.25em 0 var(--ink);
+  margin: -0.35em auto 0;
+  font-size: 0.78em;
+  padding: 1.05em 1.1em 0.4em;
+  border-top: 0;
+  border-radius: 0 0 0.8em 0.8em;
+  box-shadow: 0 0.22em 0 var(--ink);
   color: #a3402c;
   white-space: nowrap;
 }
