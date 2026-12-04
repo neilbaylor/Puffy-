@@ -76,6 +76,8 @@ export interface GameOverState {
   charId: string;
   name: string;
   checkpoint: number;
+  /** (a level, not a boss) How far along it you got, 0–1 (the furthest you fainted), and where its checkpoints are. */
+  far?: { got: number; flags: number[] };
 }
 
 export interface ResultState {
@@ -112,7 +114,7 @@ const FLAME_FADE = 1.6; // the burn-out takes its time
 const SCATTER_MAX = 10;
 
 /** Stats that survive restarting at a checkpoint (reset when a new run starts). */
-const run = { startedAt: 0, faints: 0, popped: 0, giants: 0, bestAura: 0, rootbeer: new Set<string>() };
+const run = { startedAt: 0, faints: 0, popped: 0, giants: 0, bestAura: 0, rootbeer: new Set<string>(), far: 0 };
 
 /** Root beer is banked across plays (it'll buy things later). */
 export { bank } from '../core/bank';
@@ -305,6 +307,10 @@ export class GameScene extends Phaser.Scene {
   private gRootbeer!: Group;
   private checkpoints: Checkpoint[] = [];
   private goal?: Goal;
+  /** How far along the level a place is, 0–1 (null: no start and goal to measure by). */
+  private along: ((x: number, y: number) => number) | null = null;
+  /** The checkpoints' places along the level (see along). */
+  private flags: number[] = [];
   /** Plop Invasion: where poo drips from (edges of the poo-covered ground, undersides of islands), and the drops falling. */
   private dripFrom: { x: number; y: number }[] = [];
   private drops: { img: Phaser.GameObjects.Image; vy: number; grow: number }[] = [];
@@ -396,6 +402,7 @@ export class GameScene extends Phaser.Scene {
       run.giants = 0;
       run.bestAura = 0;
       run.rootbeer = new Set();
+      run.far = 0;
       resetLives();
     }
     this.players = [];
@@ -539,6 +546,16 @@ export class GameScene extends Phaser.Scene {
     let packAt: { x: number; y: number } | null = null;
     const fatDrops: number[] = [];
     const cps = data.spawns.filter((s) => s.type === 'checkpoint').sort((a, b) => a.x - b.x);
+    // (how far along the level a place is: the start 0, the goal 1 — along the line between them, so a
+    // level that climbs counts going up. For "Out of lives": how far you got)
+    const from = data.spawns.find((s) => s.type === 'player');
+    const to = data.spawns.find((s) => s.type === 'goal');
+    if (from && to) {
+      const x0 = from.x * TILE, y0 = surface(from.y), dx = (to.x - from.x) * TILE, dy = surface(to.y) - y0;
+      const d2 = dx * dx + dy * dy || 1;
+      this.along = (x, y) => Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / d2));
+      this.flags = cps.map((s) => this.along!(s.x * TILE, surface(s.y)));
+    } else this.along = null;
     for (const s of data.spawns) {
       const cx = s.x * TILE + TILE / 2;
       switch (s.type) {
@@ -2372,12 +2389,13 @@ export class GameScene extends Phaser.Scene {
     this.aura = 0;
     const fell = !p.view.visible;
     const hadLife = loseLife();
+    if (this.along) run.far = Math.max(run.far, this.along(p.x, p.y));
     this.emitHud(true);
     this.time.delayedCall(fell ? 700 : 1500, () => {
       if (!hadLife) {
         // out of lives: game over
         this.ended = true;
-        this.game.events.emit('game-over', { charId: p.char.id, name: p.char.name, checkpoint: this.lastCheckpoint } satisfies GameOverState);
+        this.game.events.emit('game-over', { charId: p.char.id, name: p.char.name, checkpoint: this.lastCheckpoint, far: this.along ? { got: run.far, flags: this.flags } : undefined } satisfies GameOverState);
         return;
       }
       this.cameras.main.fadeOut(300, 255, 248, 236);

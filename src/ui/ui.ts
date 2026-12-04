@@ -54,6 +54,9 @@ export function shortCount(n: number): string {
 
 /** Text safe to put in HTML. */
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** A title in the logo's letters (each one its own colour and tilt: see .t-logo); read out as the words. */
+const logoText = (t: string) =>
+  `<span class="t-sr">${esc(t)}</span><span class="t-letters" aria-hidden="true">${[...t.toUpperCase()].map((c) => (c === ' ' ? '<i class="t-sp"></i>' : `<i>${esc(c)}</i>`)).join('')}</span>`;
 /** A little person icon (the account button). */
 const PERSON = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="6.5" r="3.8" fill="currentColor"/><path d="M2.8 18.2c.6-4.2 3.6-6.6 7.2-6.6s6.6 2.4 7.2 6.6" fill="currentColor"/></svg>';
 const h = (html: string) => {
@@ -1950,22 +1953,36 @@ export class UI {
     this.gameScene = null;
     fadeOutMusic(800);
     sfx.groan();
+    // how far you got (a level; a boss: you made it all the way there)
+    const far = g.far;
+    const pct = far ? Math.round(far.got * 100) : 100;
+    const cheer = pct >= 70 ? 'So close!' : pct >= 35 ? 'Good try!' : 'Keep going!';
+    const farLine = far
+      ? `${cheer} ${esc(g.name)} got <b>${pct}%</b> of the way.`
+      : `So close! ${esc(g.name)} made it all the way to the boss.`;
+    const bar = far
+      ? `<div class="go-bar" role="img" aria-label="${pct}% of the way"><i style="width:${pct}%"></i>${far.flags.map((f) => `<span class="go-flag" style="left:${(f * 100).toFixed(1)}%"></span>`).join('')}<span class="go-flag go-end"></span><canvas class="go-me" width="72" height="72" style="left:${pct}%"></canvas></div>`
+      : '';
     const el = h(`<div class="screen modal">
-      <div class="panel results gameover">
+      <div class="panel results gameover go-a">
         <div class="results-hero"><canvas width="160" height="160"></canvas></div>
         <div class="results-body">
           <p class="eyebrow">${levelName(this.level)}</p>
-          <h2>Out of lives!</h2>
-          <p class="gameover-note">${g.name} fainted one too many times. Start the level again with 3 spare lives.</p>
+          <h2 class="t-logo t-red">${logoText('Out of lives!')}</h2>
+          <p class="go-far">${farLine}</p>
+          ${bar}
+          <p class="go-note">Try again from the start, with 3 spare lives.</p>
           <div class="row">
             <button class="btn btn-go" data-act="again">Try again</button>
-            <button class="btn btn-alt" data-act="hero">Pick player</button>
+            <button class="go-link" data-act="hero">Pick player</button>
           </div>
         </div>
       </div>
     </div>`);
+    const me = el.querySelector<HTMLCanvasElement>('.go-me');
+    if (me) drawPortrait(me, characterById(g.charId), 'idle0');
     // the hero as on the pick-a-player screen: standing about, blinking, glancing, breathing
-    this.liveHero(el.querySelector('canvas')!, characterById(g.charId), () => this.screen === el);
+    this.liveHero(el.querySelector('.results-hero canvas')!, characterById(g.charId), () => this.screen === el);
     const again = () => {
       stopMusic();
       this.startGame(this.session);
@@ -2003,7 +2020,7 @@ export class UI {
         </div>
         <div class="results-body">
           <p class="eyebrow">${levelName(r.level ?? this.level)}</p>
-          <h2>Level clear!</h2>
+          <h2 class="t-logo">${logoText('Level clear!')}</h2>
           <dl class="stat-list">
             <dt>Lives left <i class="life-ico"></i></dt><dd>${r.lives}</dd>
             <dt>Aura carried <i class="aura-ico"></i></dt><dd>${r.aura}</dd>
