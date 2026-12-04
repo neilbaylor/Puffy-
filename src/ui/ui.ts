@@ -868,6 +868,7 @@ export class UI {
     const upTo = beaten >= Math.max(...parts.map((l) => l.id)) ? 'All done!' : esc(levelInfo(at).button ?? levelInfo(at).part);
     const el = u
       ? h(`<div class="screen modal acct acct-me">
+      <button class="btn btn-alt pc-out" data-act="out">Sign out</button>
       <div class="acct-pc">
         <div class="pc-card">
           <div class="pc-win"><canvas width="160" height="160"></canvas></div>
@@ -885,7 +886,6 @@ export class UI {
           <div class="pc-trail" style="--n:${parts.length}">${steps}${worldRow}</div>
           <div class="pc-btns">
             <button class="btn btn-go" data-act="back">Done</button>
-            <button class="btn btn-alt" data-act="out">Sign out</button>
           </div>
         </div>
       </div>

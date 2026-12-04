@@ -2825,7 +2825,17 @@ kbd {
 .pc-trail .done .dot svg { width: 1em; height: 1em; }
 .pc-trail .now .dot { background: var(--gold); font-size: 1.3em; width: 2.25em; height: 2.25em; box-shadow: 0 0.18em 0 var(--ink); }
 .pc-trail .world { text-align: center; font: 900 0.72em var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); line-height: 1.15; padding: 0 0.2em; }
-.pc-btns { display: flex; gap: 0.9em; margin-top: 0.4em; }
+.pc-btns { display: flex; gap: 0.9em; margin-top: 0.4em; align-self: stretch; justify-content: flex-end; }
+/* Sign out: out of the way, in the screen's top-right corner */
+.pc-out {
+  position: absolute;
+  top: calc(12px + var(--safe-t));
+  right: calc(16px + var(--safe-r));
+  z-index: 1;
+  font-size: clamp(14px, 2.6vmin, 18px);
+  padding: 7px 16px 6px;
+  white-space: nowrap;
+}
 .pc-btns .btn { min-width: 7.5em; }
 /* Delete account: a real button, smaller than Done and Sign out, its words in red */
 .pc-del {
