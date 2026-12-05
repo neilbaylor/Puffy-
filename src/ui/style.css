@@ -51,6 +51,17 @@ body {
 #game canvas {
   display: block;
 }
+/* No zooming the page from a double tap (or a pinch): iOS Safari ignores the viewport tag's
+   user-scalable=no, and doesn't reliably carry html/body's touch-action down to what's tapped, so
+   it's set on the game itself (nothing to pan there) and on every page element (taps and scrolling
+   lists keep working; the controls' own touch-action: none, a class's, still wins over this) */
+#game,
+#game canvas {
+  touch-action: none;
+}
+:where(#ui, #ui *:not(.touch, .touch *)) {
+  touch-action: manipulation;
+}
 #ui {
   pointer-events: none;
 }
@@ -766,6 +777,12 @@ html:has(body.booting) body { background: #5fc4ff; }
   position: absolute;
   bottom: 0;
   pointer-events: auto;
+  touch-action: none;
+}
+/* (and every part of them — the stick, the buttons: what's actually under a thumb, which iOS goes by,
+   so double-tapping jump never zooms the page) */
+.touch-left *,
+.touch-right * {
   touch-action: none;
 }
 /* the stick zone is the lower-left corner only, so it stays clear of the hero */

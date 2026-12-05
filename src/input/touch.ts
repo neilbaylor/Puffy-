@@ -30,14 +30,6 @@ function setTouchMode(t: boolean) {
 }
 if (typeof window !== 'undefined') {
   window.addEventListener('touchstart', () => setTouchMode(true), { passive: true, capture: true });
-  // (no pinch zoom: iOS Safari ignores the viewport tag's user-scalable=no, and a second finger
-  // landing mid-play zoomed the page. Its own gesture events are cancelled — only pinches, so plain
-  // touches aren't held up the way a cancelling touch listener would hold them. Not on the hidden
-  // device-check page, which can be zoomed to read)
-  const noPinch = (e: Event) => {
-    if (!document.documentElement.classList.contains('benching')) e.preventDefault();
-  };
-  for (const type of ['gesturestart', 'gesturechange']) window.addEventListener(type, noPinch, { passive: false });
   window.addEventListener(
     'keydown',
     (e) => {
