@@ -3449,7 +3449,9 @@ html.light .start .logo span { transform: rotate(-2deg); }
 .go-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #ffd24a, #ff9a4a); }
 /* the checkpoints: the level's own flowers (open where you'd got to, a bud ahead); the goal its puff gate */
 .go-cp, .go-gate { position: absolute; pointer-events: none; }
-.go-gate { left: 100%; width: 56px; height: 56px; bottom: -14px; transform: translateX(-62%); }
+.go-gate { left: 100%; width: 56px; height: 56px; bottom: 0; transform: translateX(-62%); }
+.go-va .go-gate { width: 46px; height: 46px; }
+.go-bar.go-va { margin-top: 30px; }
 /* a: the flower heads on the bar */
 .go-va .go-cp { top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); }
 .go-va .go-cp[data-on="0"] { width: 28px; height: 28px; }
