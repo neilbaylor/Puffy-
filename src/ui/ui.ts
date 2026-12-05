@@ -1956,10 +1956,9 @@ export class UI {
     // how far you got (a level; a boss: you made it all the way there)
     const far = g.far;
     const pct = far ? Math.round(far.got * 100) : 100;
-    const cheer = pct >= 70 ? 'So close! ' : '';
     const farLine = far
-      ? `${cheer}${esc(g.name)} got <b>${pct}%</b> of the way.`
-      : `So close! ${esc(g.name)} made it all the way to the boss.`;
+      ? `${esc(g.name)} got <b>${pct}%</b> of the way.`
+      : `${esc(g.name)} made it all the way to the boss.`;
     // (the checkpoints as the level's own flowers, open where you'd got to, standing on the bar; the
     // goal its puff gate, the bar running in through it: its near leg in front, the rest behind)
     const cp = (f: number) => `<canvas class="go-cp" data-on="${far && f <= far.got + 1e-6 ? 1 : 0}" style="left:${(f * 100).toFixed(1)}%"></canvas>`;
