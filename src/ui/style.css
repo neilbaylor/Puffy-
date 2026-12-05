@@ -2736,7 +2736,7 @@ kbd {
 }
 @keyframes pc-in { from { transform: rotate(-10deg) scale(0.8); opacity: 0; } }
 .pc-win {
-  height: 10.6em;
+  height: 11.4em;
   margin: 0.75em 0.75em 0;
   border: 0.23em solid var(--ink);
   border-radius: 1.1em;
@@ -2746,11 +2746,11 @@ kbd {
   align-items: flex-end;
   justify-content: center;
 }
-.pc-win canvas { width: 10.2em; height: 10.2em; margin-bottom: -0.4em; }
+.pc-win canvas { width: 9.6em; height: 9.6em; margin-bottom: 1.5em; }
 .pc-plate {
   position: relative;
   z-index: 1;
-  margin: -1.25em 1.7em 0;
+  margin: -0.45em 1.7em 0;
   background: var(--gold);
   border: 0.23em solid var(--ink);
   border-radius: 0.9em;
@@ -2782,7 +2782,7 @@ kbd {
 }
 .pc-stats .rb-ico { width: 0.62em; height: 0.85em; }
 .pc-stats .aura-ico { width: 0.95em; height: 0.8em; }
-.pc-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9em; width: 25em; }
+.pc-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9em; width: 29em; }
 .pc-eb { font: 900 0.95em var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: #fffc; text-shadow: 0 2px 0 #0006; }
 .pc-trail {
   align-self: stretch;
@@ -2794,7 +2794,6 @@ kbd {
   border-radius: 1.1em;
   box-shadow: 0 0.3em 0 var(--ink);
   padding: 0.8em 0.5em 0.6em;
-  margin-top: -0.4em;
 }
 .pc-trail .step { position: relative; display: flex; justify-content: center; align-items: center; height: 3em; }
 /* the line to the step before (green once you're past it) */
@@ -2825,38 +2824,37 @@ kbd {
 .pc-trail .done .dot { background: #4fc35a; color: #fff; }
 .pc-trail .done .dot svg { width: 1em; height: 1em; }
 .pc-trail .now .dot { background: var(--gold); font-size: 1.3em; width: 2.25em; height: 2.25em; box-shadow: 0 0.18em 0 var(--ink); }
-.pc-trail .world { text-align: center; font: 900 0.72em var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); line-height: 1.15; padding: 0 0.2em; }
+.pc-trail .world { text-align: center; font: 900 0.72em var(--body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); line-height: 1.15; white-space: nowrap; }
 .pc-btns { display: flex; gap: 0.9em; margin-top: 0.4em; align-self: stretch; justify-content: flex-end; }
-/* Sign out: out of the way, in the screen's top-right corner */
+/* Sign out: small, at the top of the right-hand column, lined up with Done's right edge */
 .pc-out {
-  position: absolute;
-  top: calc(12px + var(--safe-t));
-  right: calc(16px + var(--safe-r));
-  z-index: 1;
-  font-size: clamp(14px, 2.6vmin, 18px);
-  padding: 7px 16px 6px;
+  align-self: flex-end;
+  font-size: 0.85em;
+  padding: 0.4em 1em 0.35em;
   white-space: nowrap;
 }
 .pc-btns .btn { min-width: 7.5em; }
 /* Delete account: a real button, smaller than Done and Sign out, its words in red */
-/* Delete account: a tab hanging from the name plate (tucked under its bottom edge) */
+/* Delete account: a tab standing on top of the name plate (its foot tucked behind the plate) */
 .pc-del {
   position: relative;
   z-index: 0;
   display: block;
-  margin: -0.35em auto 0;
+  margin: -2.05em auto 0;
   font-size: 0.78em;
-  padding: 1.05em 1.1em 0.4em;
-  border-top: 0;
-  border-radius: 0 0 0.8em 0.8em;
-  box-shadow: 0 0.22em 0 var(--ink);
+  padding: 0.4em 1.1em 1.05em;
+  border-bottom: 0;
+  border-radius: 0.8em 0.8em 0 0;
+  box-shadow: none;
   color: #a3402c;
   white-space: nowrap;
 }
+.pc-del:active:not(:disabled) { transform: none; box-shadow: none; filter: brightness(0.95); }
 /* narrow (a phone held upright, a small window): the card on top, the rest under it */
 @media (max-width: 640px) {
   .acct-pc { flex-direction: column; gap: 1.6em; font-size: clamp(11px, 3.4vw, 15px); padding: 0.5em 0 1em; }
-  .pc-side { width: min(25em, 100%); align-items: center; }
+  .pc-side { width: min(29em, 100%); align-items: center; }
+  .pc-trail .world { white-space: normal; }
 }
 /* its "are you sure?" card, over the account card */
 .acct-sure {
