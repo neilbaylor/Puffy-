@@ -865,7 +865,6 @@ export class UI {
       else worlds.push({ title: l.title, n: 1 });
     }
     const worldRow = worlds.map((w) => `<div class="world" style="grid-row:2;grid-column:span ${w.n}">${esc(w.title)}</div>`).join('');
-    const upTo = beaten >= Math.max(...parts.map((l) => l.id)) ? 'All done!' : esc(levelInfo(at).button ?? levelInfo(at).part);
     const el = u
       ? h(`<div class="screen modal acct acct-me">
       <div class="pc-wrap">
@@ -879,7 +878,6 @@ export class UI {
             <dt>Root beer</dt><dd><i class="rb-ico"></i>${bank.rootbeerLeft}</dd>
             <dt>Nuggies eaten</dt><dd><i class="aura-ico"></i>${Math.max(u.nuggies, bank.nuggies)}</dd>
             <dt>Bad guys beaten</dt><dd>${Math.max(u.kills, bank.kills)}</dd>
-            <dt>Up to</dt><dd>${upTo}</dd>
           </dl>
         </div>
         <div class="pc-side">
