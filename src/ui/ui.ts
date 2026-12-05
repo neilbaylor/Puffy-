@@ -1956,7 +1956,7 @@ export class UI {
     // how far you got (a level; a boss: you made it all the way there)
     const far = g.far;
     const pct = far ? Math.round(far.got * 100) : 100;
-    const cheer = pct >= 70 ? 'So close! ' : pct >= 35 ? 'Good try! ' : '';
+    const cheer = pct >= 70 ? 'So close! ' : '';
     const farLine = far
       ? `${cheer}${esc(g.name)} got <b>${pct}%</b> of the way.`
       : `So close! ${esc(g.name)} made it all the way to the boss.`;
