@@ -2715,12 +2715,19 @@ kbd {
    Everything's in em off the wrapper's font size, which follows the screen's height (a phone held
    sideways is short) */
 .acct-me { overflow: auto; }
+/* (Sign out at the top, its right edge lined up with the column under it; the card and the rest
+   centred in what's left) */
+.pc-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-size: clamp(11px, 3.4vh, 19px);
+}
 .acct-pc {
   display: flex;
   align-items: center;
   gap: 2.6em;
-  font-size: clamp(11px, 3.4vh, 19px);
-  margin: auto;
+  margin: auto 0;
 }
 .pc-card {
   position: relative;
@@ -2829,6 +2836,7 @@ kbd {
 /* Sign out: small, at the top of the right-hand column, lined up with Done's right edge */
 .pc-out {
   align-self: flex-end;
+  flex: none;
   font-size: 0.85em;
   padding: 0.4em 1em 0.35em;
   white-space: nowrap;
@@ -2852,7 +2860,8 @@ kbd {
 .pc-del:active:not(:disabled) { transform: none; box-shadow: 0 0.22em 0 var(--ink); filter: brightness(0.95); }
 /* narrow (a phone held upright, a small window): the card on top, the rest under it */
 @media (max-width: 640px) {
-  .acct-pc { flex-direction: column; gap: 1.6em; font-size: clamp(11px, 3.4vw, 15px); padding: 0.5em 0 1em; }
+  .pc-wrap { font-size: clamp(11px, 3.4vw, 15px); height: auto; }
+  .acct-pc { flex-direction: column; gap: 1.6em; padding: 0.5em 0 1em; }
   .pc-side { width: min(29em, 100%); align-items: center; }
   .pc-trail .world { white-space: normal; }
 }
