@@ -871,8 +871,8 @@ export class UI {
       <div class="acct-pc">
         <div class="pc-card">
           <div class="pc-win"><canvas width="160" height="160"></canvas></div>
-          <button class="btn btn-alt pc-del" data-act="del">Delete account</button>
           <div class="pc-plate">${esc(u.name)}</div>
+          <button class="btn btn-alt pc-del" data-act="del">Delete account</button>
           <dl class="pc-stats">
             <dt>Root beer</dt><dd><i class="rb-ico"></i>${bank.rootbeerLeft}</dd>
             <dt>Nuggies eaten</dt><dd><i class="aura-ico"></i>${Math.max(u.nuggies, bank.nuggies)}</dd>
