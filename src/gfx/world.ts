@@ -778,15 +778,20 @@ export function drawBloom(ctx: Ctx, x: number, groundY: number, open: boolean) {
   }
 }
 
-/** Goal: the Puff Gate — an arch of puffs. (The swirl inside is drawn separately so it can spin.) Feet at (x, groundY). */
-export function drawGate(ctx: Ctx, x: number, groundY: number, pal: WorldPalette) {
+/**
+ * Goal: the Puff Gate — an arch of puffs. (The swirl inside is drawn separately so it can spin.) Feet at (x, groundY).
+ * `part`: only its near (left) leg, or everything but — for something to pass through it (the Out of lives bar).
+ */
+export function drawGate(ctx: Ctx, x: number, groundY: number, pal: WorldPalette, part?: 'front' | 'back') {
   const W = 46;
   const H = 104;
+  const want = (front: boolean) => !part || (part === 'front') === front;
   // stone feet
-  for (const s of [-1, 1]) ST.shape(ctx, roundRectPts(x + s * W - 10, groundY - 14, 20, 16, 6), pal.rock, 980 + s, { lw: 1 });
+  for (const s of [-1, 1]) if (want(s < 0)) ST.shape(ctx, roundRectPts(x + s * W - 10, groundY - 14, 20, 16, 6), pal.rock, 980 + s, { lw: 1 });
   // the arch: a ring of puffs
   const n = 13;
   for (let i = 0; i <= n; i++) {
+    if (!want(i <= 1)) continue;
     const a = Math.PI + (i / n) * Math.PI;
     const px = x + Math.cos(a) * W;
     const py = groundY - 18 - (i === 0 || i === n ? 0 : 0) + Math.sin(a) * (H - 34) - 0;
@@ -794,6 +799,7 @@ export function drawGate(ctx: Ctx, x: number, groundY: number, pal: WorldPalette
     ST.shape(ctx, fluffPts(px, py - 4, pr, pr, 6, 0.1, i), pal.canopies[i % pal.canopies.length], 990 + i, { lw: 0.9, light: [px - 4, py - 8] });
   }
   for (const s of [-1, 1]) {
+    if (!want(s < 0)) continue;
     for (let k = 0; k < 2; k++) {
       const px = x + s * W;
       const py = groundY - 18 - k * 0;

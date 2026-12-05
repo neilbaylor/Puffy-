@@ -1960,11 +1960,11 @@ export class UI {
     const farLine = far
       ? `${cheer}${esc(g.name)} got <b>${pct}%</b> of the way.`
       : `So close! ${esc(g.name)} made it all the way to the boss.`;
-    // (the checkpoints as the level's own flowers, open where you'd got to; the goal its puff gate)
-    const V = ((window as unknown as { __goV?: string }).__goV ?? 'a') as 'a' | 'b' | 'c';
+    // (the checkpoints as the level's own flowers, open where you'd got to, standing on the bar; the
+    // goal its puff gate, the bar running in through it: its near leg in front, the rest behind)
     const cp = (f: number) => `<canvas class="go-cp" data-on="${far && f <= far.got + 1e-6 ? 1 : 0}" style="left:${(f * 100).toFixed(1)}%"></canvas>`;
     const bar = far
-      ? `<div class="go-bar go-v${V}" role="img" aria-label="${pct}% of the way"><i style="width:${pct}%"></i>${far.flags.map(cp).join('')}<canvas class="go-gate"></canvas><canvas class="go-me" width="72" height="72" style="left:${pct}%"></canvas></div>`
+      ? `<div class="go-track" role="img" aria-label="${pct}% of the way"><canvas class="go-gate" data-part="back"></canvas><div class="go-bar"><i style="width:${pct}%"></i>${far.flags.map(cp).join('')}<canvas class="go-me" width="72" height="72" style="left:${pct}%"></canvas></div><canvas class="go-gate" data-part="front"></canvas></div>`
       : '';
     const el = h(`<div class="screen modal">
       <div class="panel results gameover go-a">
@@ -1986,9 +1986,8 @@ export class UI {
     </div>`);
     const me = el.querySelector<HTMLCanvasElement>('.go-me');
     if (me) drawPortrait(me, characterById(g.charId), 'idle0');
-    el.querySelectorAll<HTMLCanvasElement>('.go-cp').forEach((c) => drawCheckpoint(c, c.dataset.on === '1', V === 'a'));
-    const gate = el.querySelector<HTMLCanvasElement>('.go-gate');
-    if (gate) drawGoalGate(gate);
+    el.querySelectorAll<HTMLCanvasElement>('.go-cp').forEach((c) => drawCheckpoint(c, c.dataset.on === '1'));
+    el.querySelectorAll<HTMLCanvasElement>('.go-gate').forEach((c) => drawGoalGate(c, c.dataset.part as 'front' | 'back'));
     // the hero as on the pick-a-player screen: standing about, blinking, glancing, breathing
     this.liveHero(el.querySelector('.results-hero canvas')!, characterById(g.charId), () => this.screen === el);
     const again = () => {
@@ -2073,30 +2072,23 @@ export class UI {
   }
 }
 
-/** A checkpoint's flower for the Out of lives bar: open where you'd got to, a bud ahead (`head`: just its flower, in a circle). */
-function drawCheckpoint(c: HTMLCanvasElement, open: boolean, head: boolean) {
+/** A checkpoint's flower for the Out of lives bar: open where you'd got to, a bud ahead. */
+function drawCheckpoint(c: HTMLCanvasElement, open: boolean) {
   const r = 2 * Math.min(window.devicePixelRatio || 1, 2);
-  const [w, h] = head ? [56, 56] : [64, 104];
-  c.width = w * r;
-  c.height = h * r;
+  c.width = 64 * r;
+  c.height = 104 * r;
   const ctx = c.getContext('2d')!;
   ctx.scale(r, r);
-  if (head) {
-    ctx.translate(-4, -4);
-    ctx.beginPath();
-    ctx.arc(32, 32, 27, 0, Math.PI * 2);
-    ctx.clip();
-  }
   drawBloom(ctx, 32, 102, open);
 }
 
-/** The level's goal, the puff gate with its swirl, for the end of the Out of lives bar. */
-function drawGoalGate(c: HTMLCanvasElement) {
+/** The level's goal, the puff gate, for the end of the Out of lives bar: its near leg, or the rest with its swirl. */
+function drawGoalGate(c: HTMLCanvasElement, part: 'front' | 'back') {
   const r = Math.min(window.devicePixelRatio || 1, 2);
   c.width = 130 * r;
   c.height = 130 * r;
   const ctx = c.getContext('2d')!;
   ctx.scale(r, r);
-  drawGateSwirl(ctx, 65, 64, 40);
-  drawGate(ctx, 65, 126, DEFAULT_PALETTE);
+  if (part === 'back') drawGateSwirl(ctx, 65, 64, 40);
+  drawGate(ctx, 65, 126, DEFAULT_PALETTE, part);
 }
