@@ -871,7 +871,7 @@ export class UI {
       <button class="btn btn-alt pc-out" data-act="out">Sign out</button>
       <div class="acct-pc">
         <div class="pc-card">
-          <div class="pc-win"><canvas width="160" height="160"></canvas></div>
+          <div class="pc-win"><canvas width="240" height="172"></canvas></div>
           <div class="pc-plate">${esc(u.name)}</div>
           <button class="btn btn-alt pc-del" data-act="del">Delete account</button>
           <dl class="pc-stats">
@@ -905,7 +905,7 @@ export class UI {
         </div>
       </div>
     </div>`);
-    if (u) this.liveHero(el.querySelector('canvas')!, hero, () => this.screen === el);
+    if (u) this.liveHero(el.querySelector('canvas')!, hero, () => this.screen === el, undefined, true);
     const back = () => {
       sfx.back();
       this.showStart();
@@ -1129,14 +1129,15 @@ export class UI {
    * (two frames, at the game's pace) plus the odd blink, glance and breath.
    * Runs until `alive()` says the screen has gone.
    */
-  private liveHero(cv: HTMLCanvasElement, hero: CharacterDef, alive: () => boolean, level?: number) {
+  /** (`stand`: at the hero's own size, feet on the canvas's bottom edge, like the pick-a-player cards — not zoomed to fill it) */
+  private liveHero(cv: HTMLCanvasElement, hero: CharacterDef, alive: () => boolean, level?: number, stand = false) {
     let pose: 'idle0' | 'idle1' = 'idle0';
     let face: Face | undefined;
     cv.classList.add('live');
     // (under the sea: in the dive gear, not on the skateboard)
     const wear = swimLevel(level) ? seaWear() : wardrobe.wearKey;
     // (sized to fill the spot, the same size on both frames so it doesn't jump)
-    const draw = () => drawPortrait(cv, hero, pose, face, 'idle0', wear);
+    const draw = () => (stand ? drawHeroCard(cv, hero, pose, face, wear) : drawPortrait(cv, hero, pose, face, 'idle0', wear));
     draw();
     new FaceLife((f) => ((face = f), draw()), alive, { mouth: true });
     const iv = window.setInterval(() => {

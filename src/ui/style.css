@@ -2743,7 +2743,7 @@ kbd {
 }
 @keyframes pc-in { from { transform: rotate(-10deg) scale(0.8); opacity: 0; } }
 .pc-win {
-  height: 10.6em;
+  height: 11em;
   margin: 0.75em 0.75em 0;
   border: 0.23em solid var(--ink);
   border-radius: 1.1em;
@@ -2753,7 +2753,7 @@ kbd {
   align-items: flex-end;
   justify-content: center;
 }
-.pc-win canvas { width: 10.2em; height: 10.2em; margin-bottom: -0.4em; }
+.pc-win canvas { width: 12em; height: 8.6em; margin-bottom: 1.75em; }
 .pc-plate {
   position: relative;
   z-index: 1;
