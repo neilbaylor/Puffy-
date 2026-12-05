@@ -3445,15 +3445,25 @@ html.light .start .logo span { transform: rotate(-2deg); }
 .go-a .results-body { gap: 0; }
 .go-far { margin: 2px 0 0; font-weight: 900; font-size: clamp(15px, 2.8vmin, 18px); }
 .go-far b { font: 400 1.3em var(--display); }
-.go-bar { position: relative; height: 14px; margin: 22px 14px 4px 4px; border: 3px solid var(--ink); border-radius: 99px; background: #fff; }
+.go-bar { position: relative; height: 14px; margin: 22px 24px 4px 4px; border: 3px solid var(--ink); border-radius: 99px; background: #fff; }
 .go-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #ffd24a, #ff9a4a); }
-.go-flag { position: absolute; top: -10px; width: 3px; height: 27px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
-.go-flag::after { content: ''; position: absolute; left: 3px; top: 0; border-left: 11px solid #4fc35a; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
-.go-flag.go-end { left: calc(100% - 2px); }
-.go-flag.go-end::after { border-left-color: var(--gold); }
+/* the checkpoints: the level's own flowers (open where you'd got to, a bud ahead); the goal its puff gate */
+.go-cp, .go-gate { position: absolute; pointer-events: none; }
+.go-gate { left: 100%; width: 56px; height: 56px; bottom: -14px; transform: translateX(-62%); }
+/* a: the flower heads on the bar */
+.go-va .go-cp { top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); }
+.go-va .go-cp[data-on="0"] { width: 28px; height: 28px; }
+/* b and c: whole flowers standing on the bar */
+.go-vb .go-cp, .go-vc .go-cp { bottom: 2px; width: 28px; height: 45.5px; transform: translateX(-50%); }
+.go-bar.go-vb, .go-bar.go-vc { margin-top: 50px; }
+.go-vb .go-me, .go-vc .go-me { top: auto; bottom: 1px; width: 40px; height: 40px; transform: translateX(-50%); }
+/* c: the bar as a strip of the level's ground, grass on top, the path you'd walked lit up */
+.go-bar.go-vc { height: 16px; border-radius: 8px; background: linear-gradient(#cdeabf 0 5px, #e6d3c1 5px); }
+.go-vc > i { border-radius: 8px 0 0 8px; background: linear-gradient(#7fd75a 0 5px, #b07a4f 5px); }
 .go-me { position: absolute; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -60%); }
 .go-note { margin: 10px 0 10px; font-weight: 800; font-size: clamp(12px, 2.2vmin, 14px); color: var(--ink-soft); }
-.go-a .row { align-items: center; margin-top: 0; }
+.go-a .row { align-items: center; margin-top: 0; align-self: stretch; justify-content: flex-end; }
+.go-a .row .btn { font-size: clamp(21px, 4vmin, 28px); }
 @media (max-height: 500px) {
   .go-bar { margin-top: 18px; }
   .go-note { margin: 8px 0; }
