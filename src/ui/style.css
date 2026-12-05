@@ -2833,11 +2833,11 @@ kbd {
 .pc-trail .now .dot { background: var(--gold); font-size: 1.3em; width: 2.25em; height: 2.25em; box-shadow: 0 0.18em 0 var(--ink); }
 .pc-trail .world { text-align: center; font: 900 0.72em var(--body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); line-height: 1.15; white-space: nowrap; }
 .pc-btns { display: flex; gap: 0.9em; margin-top: 0.4em; align-self: stretch; justify-content: flex-end; }
-/* Sign out: small, at the top of the right-hand column, lined up with Done's right edge */
+/* Sign out: at the top of the right-hand column, lined up with Done's right edge */
 .pc-out {
   align-self: flex-end;
   flex: none;
-  font-size: 0.85em;
+  font-size: 1.05em;
   padding: 0.4em 1em 0.35em;
   white-space: nowrap;
 }
